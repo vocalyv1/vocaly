@@ -477,3 +477,24 @@ html:has(.lp) { scroll-behavior: smooth; }
   .lp .ring, .lp .float, .lp .phone-frame, .lp .phone-screen .msg, .lp .phone-screen .summary { animation: none !important; }
   .lp .story-screen { transition: none; }
 }
+
+/* Page raccourcie : métiers sous « Comment ça marche » */
+.lp .trades-inline { margin-top: clamp(40px, 6vw, 72px); display: grid; gap: 16px; justify-items: center; text-align: center; }
+.lp .trades-inline .trades { justify-content: center; }
+.lp .trades-inline .trade { padding: 10px 16px; font-size: 15px; }
+
+/* Offre Fondateur : valeur empilée et date limite */
+.lp .offer-card.founder { align-items: start; }
+.lp .founder .h2 { font-size: clamp(28px, 3.6vw, 42px); }
+.lp .stack { list-style: none; margin: 0; padding: 0; display: grid; }
+.lp .stack li { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid color-mix(in srgb, var(--inverse-fg) 16%, transparent); font-size: 15px; }
+.lp .stack li span::before { content: "✓"; color: #4ADE80; font-weight: 800; margin-right: 10px; }
+.lp .stack li b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lp .stack-total { display: flex; justify-content: space-between; margin-top: 14px; color: var(--inverse-muted); font-weight: 700; }
+.lp .stack-total s { font-variant-numeric: tabular-nums; }
+.lp .stack-price { margin: 10px 0 16px; font-size: 17px; }
+.lp .stack-price b { font-size: 22px; color: #4ADE80; }
+.lp .founder .seats a { color: var(--inverse-fg); font-weight: 700; }
+.lp .deadline { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 8px 14px; border-radius: 999px; background: color-mix(in srgb, var(--inverse-fg) 10%, transparent); font-size: 14px; font-weight: 600; }
+.lp .deadline b { color: #4ADE80; }
+.lp .deadline-dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; box-shadow: 0 0 0 4px rgba(245, 158, 11, .25); }

@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient, logError } from "@/lib/supabase/admin";
 import { getDeposit } from "./pawapay";
-import { EARLY_BIRD } from "./plans";
+import { EARLY_BIRD, earlyBirdClosed } from "./plans";
 import { stripe, stripeConfigured } from "./stripe";
 import { trackServer } from "@/lib/funnel/server";
 
@@ -20,6 +20,8 @@ export function isActive(s: Pick<Subscription, "status" | "paid_until"> | null |
 export async function earlyBirdFor(sub: Subscription | null) {
   if (sub?.early_bird_until) return { eligible: new Date(sub.early_bird_until) > new Date(), left: null as number | null };
   if (sub) return { eligible: false, left: null };
+  // Après la date limite, plus aucune nouvelle place, même s'il en reste.
+  if (earlyBirdClosed()) return { eligible: false, left: 0 };
   const { data, error } = await createAdminClient().rpc("early_bird_taken");
   if (error) return { eligible: false, left: null };
   const left = Math.max(0, EARLY_BIRD.slots - Number(data ?? 0));

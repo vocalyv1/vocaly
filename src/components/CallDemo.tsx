@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 
 // Exemple d'appel de la page d'accueil, lisible et écoutable.
-// Si des fichiers /demo/appel-<n>.mp3 existent (voix enregistrées), ils sont joués ;
+// Si des fichiers /demo/appel-<n>.mp3 existent (voix ElevenLabs : Alimata pour l'agent, Christian pour le client), ils sont joués ;
 // sinon, la synthèse vocale du navigateur lit le dialogue en français.
 const LINES = [
   { who: "agent", text: "Bonsoir, Clinique Les Palmiers, Voxa à votre écoute. Je suis un assistant virtuel. Comment puis-je vous aider ?" },
-  { who: "client", text: "Bonsoir, je voudrais voir le pédiatre demain matin, c’est possible ?" },
+  { who: "client", text: "Bonsoir, je voudrais que mon fils voie le pédiatre demain matin, c’est possible ?" },
   { who: "agent", text: "Le Dr Mabiala consulte demain matin. Je note votre demande et la clinique vous rappelle pour confirmer l’heure. À quel nom ?" },
-  { who: "client", text: "Grâce Okemba, au 06 512 34 56." },
+  { who: "client", text: "Jean Okemba, au 06 512 34 56." },
 ] as const;
 
 // Le numéro est lu chiffre par chiffre, comme au téléphone.
-const SPOKEN: Record<number, string> = { 3: "Grâce Okemba, au zéro six, cinq cent douze, trente-quatre, cinquante-six." };
+const SPOKEN: Record<number, string> = { 3: "Jean Okemba, au zéro six, cinq cent douze, trente-quatre, cinquante-six." };
 
 function frenchVoices() {
   const all = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis.getVoices() : [];
