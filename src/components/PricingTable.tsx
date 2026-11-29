@@ -61,7 +61,7 @@ export function PricingTable({ plans, rows, seatsText }: { plans: PricingPlan[];
                     {yearly ? <>Payé {fcfa(p.yearly!)} FCFA par an · <strong>{fcfa(saving)} FCFA économisés</strong></> : "Payé chaque mois, sans engagement"}
                   </p>
                   {early != null && (
-                    <p className="price-early">Avant-première : {fcfa(early)} FCFA / mois la 1<sup>re</sup> année{seatsText ? ` · ${seatsText}` : ""}</p>
+                    <p className="price-early">Offre Fondateur : {fcfa(early)} FCFA / mois la 1<sup>re</sup> année{seatsText ? ` · ${seatsText}` : ""}</p>
                   )}
                 </>
               ) : (

@@ -53,7 +53,7 @@ export function StepsStory() {
         <div className={`story-screen${on === 2 ? " on" : ""}`}>
           <span className="status">Appel traité</span>
           <b className="ss-title">Résumé envoyé à 21:09</b>
-          <p className="ss-text"><strong>Demande de rendez-vous :</strong> Grâce Okemba, pédiatrie, demain matin. À rappeler au 06 512 34 56.</p>
+          <p className="ss-text"><strong>Demande de rendez-vous :</strong> Jean Okemba, pédiatrie, demain matin. À rappeler au 06 512 34 56.</p>
           <div className="tags"><span className="tag">Rendez-vous</span><span className="tag">Nouveau patient</span></div>
         </div>
       </div>

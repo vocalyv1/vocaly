@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BUSINESS_PLUS_FOR_WHO, EARLY_BIRD, PLANS, TOPUP, formatFcfa, planPrice } from "@/lib/billing/plans";
+import { BUSINESS_PLUS_FOR_WHO, EARLY_BIRD, PLANS, TOPUP, earlyBirdClosed, formatFcfa, planPrice } from "@/lib/billing/plans";
 import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
 import { LandingThemeButton } from "@/components/LandingThemeButton";
@@ -12,6 +12,7 @@ import { PricingTable } from "@/components/PricingTable";
 import { StepsStory } from "@/components/StepsStory";
 import { Reveal } from "@/components/Reveal";
 import { LandingFloat } from "@/components/LandingFloat";
+import { OfferDeadline } from "@/components/OfferDeadline";
 import { earlyBirdFor } from "@/lib/billing/subscription";
 import "./landing.css";
 
@@ -41,8 +42,13 @@ async function seatsLeft() {
 }
 
 
+// Valeur de la configuration faite par l'équipe (prix qu'elle aura hors Offre Fondateur), à valider par Thierry.
+const FOUNDER = { setupValue: 50_000 };
+const founderSaving = PLANS.essentiel.monthly * 12 - planPrice("essentiel", "monthly", true) * 12;
+
 export default async function Home() {
   const left = await seatsLeft();
+  const closed = earlyBirdClosed();
   const seatsText = left == null ? "places limitées" : left > 0 ? `${left} place${left > 1 ? "s" : ""} sur ${EARLY_BIRD.slots} restante${left > 1 ? "s" : ""}` : "complète";
   return (
     <div className="lp" id="top">
@@ -71,7 +77,7 @@ export default async function Home() {
   {/* HERO : titre centré, un seul bouton, et le produit au centre (un appel qui se déroule dans le téléphone) */}
   <section className="hero">
     <div className="wrap hero-copy">
-      <span className="badge"><span className="dot"></span>{left === 0 ? "Avant-première complète" : <>Avant-première · <span className="seats-left">{seatsText}</span></>}</span>
+      <span className="badge"><span className="dot"></span>{closed || left === 0 ? "Offre Fondateur terminée" : <>Offre Fondateur jusqu’au {EARLY_BIRD.untilLabel.replace(" à minuit", "")} · <span className="seats-left">{seatsText}</span></>}</span>
       <h1>Votre téléphone sonne. <span className="soft">Quelqu’un décroche, toujours.</span></h1>
       <p className="lead">Vocaly vous donne un agent téléphonique IA qui décroche à votre place, 24 h/24, en français. Il répond avec vos prix et vos horaires, note les demandes de rendez-vous et vous envoie le résumé de chaque appel.</p>
       <HeroStart />
@@ -102,7 +108,7 @@ export default async function Home() {
               <span className="status">Appel traité</span>
               <span className="when">Résumé envoyé à 21:09</span>
             </div>
-            <p><strong>Demande de rendez-vous :</strong> Grâce Okemba, pédiatrie, demain matin. À rappeler au 06 512 34 56 pour confirmer l’heure.</p>
+            <p><strong>Demande de rendez-vous :</strong> Jean Okemba, pédiatrie, demain matin. À rappeler au 06 512 34 56 pour confirmer l’heure.</p>
           </div>
         </article>
       </div>
@@ -157,66 +163,12 @@ export default async function Home() {
         <h2 className="h2">Trois minutes pour le créer. Il travaille pour vous toute l’année.</h2>
       </div>
       <StepsStory />
-    </div>
-  </section>
-
-  {/* FONCTIONNALITÉS */}
-  <section id="fonctions" style={{paddingTop: "0"}}>
-    <div className="wrap">
-      <div className="section-head center" data-reveal>
-        <span className="eyebrow">Ce que fait votre agent</span>
-        <h2 className="h2">Un standardiste qui ne dort jamais.</h2>
-      </div>
-      <div className="features" data-reveal>
-        <div className="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <h3>Il décroche jour et nuit</h3>
-          <p>Week-ends et jours fériés compris. Aucun appel ne sonne dans le vide.</p>
+      <div className="trades-inline" data-reveal>
+        <span className="eyebrow">Pour toutes les entreprises dont le téléphone sonne</span>
+        <div className="trades">
+          <span className="trade">Cliniques et cabinets</span><span className="trade">Écoles privées</span><span className="trade">Hôtels et résidences</span>
+          <span className="trade">Commerces et boutiques</span><span className="trade">Agences immobilières</span><span className="trade">Restaurants</span><span className="trade">Artisans et services</span>
         </div>
-        <div className="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
-          <h3>Il répond avec vos informations</h3>
-          <p>Prix, horaires, adresse, services. S’il ne sait pas, il le dit et prend un message. Il n’invente jamais.</p>
-        </div>
-        <div className="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg>
-          <h3>Il note les demandes de rendez-vous</h3>
-          <p>Nom, numéro, date souhaitée : tout est noté. Vous confirmez, il ne promet jamais un créneau à votre place.</p>
-        </div>
-        <div className="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6 8.5-6"/></svg>
-          <h3>Il vous résume chaque appel</h3>
-          <p>Qui a appelé, pourquoi, ce qui a été décidé. Le résumé arrive par e-mail juste après l’appel.</p>
-        </div>
-        <div className="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-          <h3>Il porte le nom que vous choisissez</h3>
-          <p>Choisissez son prénom et sa voix parmi six voix naturelles, chaleureuses ou plus formelles.</p>
-        </div>
-        <div className="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5h5"/><path d="M17 3h4v4"/></svg>
-          <h3>Il apprend en continu</h3>
-          <p>Une question revient souvent ? Ajoutez la réponse en une ligne, publiez, il la connaît à l’appel suivant.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  {/* MÉTIERS */}
-  <section className="trades-band">
-    <div className="wrap">
-      <div className="section-head center" data-reveal>
-        <span className="eyebrow">Pour qui</span>
-        <h2 className="h2">Pour toutes les entreprises dont le téléphone sonne.</h2>
-      </div>
-      <div className="trades">
-        <div className="trade">Cliniques et cabinets<span>Rendez-vous, urgences, spécialistes</span></div>
-        <div className="trade">Écoles privées<span>Inscriptions, frais, horaires</span></div>
-        <div className="trade">Hôtels et résidences<span>Disponibilités, tarifs, transferts</span></div>
-        <div className="trade">Commerces et boutiques<span>Stock, prix, livraison</span></div>
-        <div className="trade">Agences immobilières<span>Biens disponibles, visites</span></div>
-        <div className="trade">Restaurants<span>Réservations, menu, livraison</span></div>
-        <div className="trade">Artisans et services<span>Devis, interventions</span></div>
       </div>
     </div>
   </section>
@@ -250,10 +202,10 @@ export default async function Home() {
         <p className="lead">Essayez votre agent gratuitement, puis choisissez le forfait qui suit votre nombre d’appels.</p>
       </div>
       <PricingTable
-        seatsText={left != null && left > 0 ? seatsText : null}
+        seatsText={!closed && left != null && left > 0 ? seatsText : null}
         plans={[
           ...(Object.keys(PLANS) as (keyof typeof PLANS)[]).map((id) => {
-            const early = PLANS[id].earlyBird && left != null && left > 0;
+            const early = PLANS[id].earlyBird && !closed && left != null && left > 0;
             return {
               id,
               name: PLANS[id].name,
@@ -279,32 +231,35 @@ export default async function Home() {
           { label: "Transfert vers un humain", values: [false, true, true, true] },
           { label: "Support prioritaire sur WhatsApp", values: [false, false, true, true] },
           { label: "Plusieurs numéros et plusieurs agents", values: [false, false, false, true] },
-          { label: `Avant-première : −${EARLY_BIRD.discount * 100} % la 1re année`, values: [false, true, true, false] },
+          { label: `Offre Fondateur : −${EARLY_BIRD.discount * 100} % la 1re année`, values: [false, true, true, false] },
         ]}
       />
       <p className="plan-note">Annuel : 10 mois payés pour 12. Remboursement du premier paiement d’abonnement sur simple message WhatsApp dans les 14 jours (<a href="/cgu">conditions</a>). Minutes en plus : {formatFcfa(TOPUP.amount)} les {TOPUP.minutes} minutes, sans date d’expiration. Les minutes du forfait se renouvellent chaque mois.</p>
     </div>
   </section>
 
-  {/* OFFRE AVANT-PREMIÈRE */}
+  {/* OFFRE FONDATEUR (Hormozi) : une offre nommée, la valeur empilée en FCFA, une garantie, une vraie limite (places et date) */}
   <section id="offre">
     <div className="wrap">
-      <div className="offer-card" data-reveal>
+      <div className="offer-card founder" data-reveal>
         <div>
-          <span className="eyebrow">Avant-première</span>
-          <h2 className="h2">Les premières places sont ouvertes, à prix réduit.</h2>
-          <p className="lead">Nous lançons Vocaly avec un petit nombre d’entreprises pour bien les accompagner. Une fois les places prises, l’offre ferme.</p>
+          <span className="eyebrow">Offre Fondateur · {EARLY_BIRD.slots} entreprises seulement</span>
+          <h2 className="h2">On configure votre agent pour vous, et vous payez 20 % de moins pendant un an.</h2>
+          <p className="lead">Vous n’avez rien à installer ni à paramétrer : envoyez-nous vos prix et vos horaires sur WhatsApp, votre agent est prêt en 24 h.</p>
+          {closed ? <span className="deadline">L’Offre Fondateur est terminée</span> : <OfferDeadline until={EARLY_BIRD.until} label={EARLY_BIRD.untilLabel} />}
         </div>
         <div>
-          <ul className="offer-list">
-            <li>Prix de lancement réduit</li>
-            <li>Mise en place de votre agent avec nous</li>
-            <li>Paiement par Mobile Money (MTN, Airtel) ou carte bancaire</li>
-            <li>Vos remarques changent directement le produit</li>
+          <ul className="stack">
+            <li><span>Configuration complète de votre agent par notre équipe, en 24 h</span><b>{formatFcfa(FOUNDER.setupValue)}</b></li>
+            <li><span>−{EARLY_BIRD.discount * 100} % pendant 12 mois sur Essentiel</span><b>{formatFcfa(founderSaving)}</b></li>
+            <li><span>Ligne WhatsApp directe avec l’équipe fondatrice</span><b>Inclus</b></li>
+            <li><span>Satisfait ou remboursé 14 jours</span><b>Inclus</b></li>
           </ul>
-          {left != null && <p className="seats-left" style={{marginBottom: "14px"}}>{left > 0 ? `Il reste ${seatsText.replace(" restante", "").replace(" restantes", "")}.` : "Toutes les places avant-première sont prises."}</p>}
-          <Link className="btn btn-primary" href="/onboarding">Réserver ma place</Link>
-          <p className="seats">Une question ? WhatsApp au <a className="phone" href="https://wa.me/242057949393" target="_blank" rel="noopener">+242 05 794 93 93</a></p>
+          <p className="stack-total"><span>Valeur totale</span><s>{formatFcfa(FOUNDER.setupValue + founderSaving)}</s></p>
+          <p className="stack-price">Vous payez <b>{formatFcfa(planPrice("essentiel", "monthly", true))}</b> par mois (Essentiel), configuration offerte.</p>
+          {!closed && left != null && <p className="seats-left" style={{margin: "0 0 14px"}}>{left > 0 ? `Il reste ${left} place${left > 1 ? "s" : ""} sur ${EARLY_BIRD.slots}.` : "Toutes les places sont prises."}</p>}
+          <a className="btn btn-primary" href={`https://wa.me/242057949393?text=${encodeURIComponent("Bonjour, je veux l’Offre Fondateur Vocaly : configurez mon agent pour moi.")}`} target="_blank" rel="noopener">Faire configurer mon agent</a>
+          <p className="seats">Ou <Link href="/onboarding">créez-le vous-même en 5 minutes</Link>.</p>
         </div>
       </div>
     </div>
@@ -327,16 +282,8 @@ export default async function Home() {
           <p>Il le dit simplement et prend un message avec le nom et le numéro de la personne. Vous le retrouvez dans le résumé de l’appel. Il n’invente jamais un prix, un horaire ou un service.</p>
         </details>
         <details>
-          <summary>Mes clients sauront-ils qu’ils parlent à une IA ?</summary>
-          <p>Oui, il se présente comme un assistant virtuel dès le début de l’appel. C’est plus honnête, et vos clients apprécient d’avoir une réponse immédiate.</p>
-        </details>
-        <details>
           <summary>Je n’ai pas de site web, est-ce que ça marche ?</summary>
           <p>Oui. Envoyez vos documents ou des photos de votre liste de prix, de votre menu ou de votre catalogue : votre agent apprend à partir de ça.</p>
-        </details>
-        <details>
-          <summary>Combien ça coûte ?</summary>
-          <p>Vous créez votre agent et vous l’essayez gratuitement avant de payer. En annuel, l’offre Starter revient à {formatFcfa(Math.round(PLANS.starter.yearly / 12))} par mois, l’offre Essentiel à {formatFcfa(Math.round(PLANS.essentiel.yearly / 12))} et l’offre Pro à {formatFcfa(Math.round(PLANS.pro.yearly / 12))} (au mois : {formatFcfa(PLANS.starter.monthly)}, {formatFcfa(PLANS.essentiel.monthly)} et {formatFcfa(PLANS.pro.monthly)}), avec −{EARLY_BIRD.discount * 100} % la première année sur Essentiel et Pro pour les premières entreprises. Paiement par MTN Mobile Money, Airtel Money ou carte bancaire.</p>
         </details>
         <details>
           <summary>Et si ça ne me convient pas ?</summary>
@@ -345,18 +292,6 @@ export default async function Home() {
         <details>
           <summary>Suis-je engagé ? Comment arrêter ?</summary>
           <p>Aucun engagement. Les offres sont prépayées et ne se renouvellent pas toutes seules : pour arrêter, il suffit de ne pas renouveler. Vous recevez un rappel avant la fin de chaque période.</p>
-        </details>
-        <details>
-          <summary>Quelles langues parle l’agent ?</summary>
-          <p>Le français uniquement, pour le moment. Si un client parle une autre langue, l’agent prend son nom et son numéro pour que vous le rappeliez.</p>
-        </details>
-        <details>
-          <summary>Que deviennent mes données et celles de mes clients ?</summary>
-          <p>Elles servent uniquement à faire fonctionner votre agent et à vous envoyer vos résumés d’appels. Elles ne sont ni vendues ni utilisées pour de la publicité. Le détail est dans notre <a href="/confidentialite">politique de confidentialité</a>.</p>
-        </details>
-        <details>
-          <summary>Puis-je reprendre la main sur un appel ?</summary>
-          <p>Oui. Vous décidez quand l’agent répond (toujours, seulement hors horaires, ou quand vous ne décrochez pas) et vous pouvez modifier ses réponses à tout moment.</p>
         </details>
       </div>
     </div>
