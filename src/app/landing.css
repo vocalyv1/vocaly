@@ -498,3 +498,13 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp .deadline { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 8px 14px; border-radius: 999px; background: color-mix(in srgb, var(--inverse-fg) 10%, transparent); font-size: 14px; font-weight: 600; }
 .lp .deadline b { color: #4ADE80; }
 .lp .deadline-dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; box-shadow: 0 0 0 4px rgba(245, 158, 11, .25); }
+
+/* Partenaire MTI Congo : logo sur une pastille blanche (le logo a un fond blanc, lisible aussi en thème sombre) */
+.lp .partner-band { padding-block: clamp(28px, 4vw, 44px); border-block: 1px solid var(--line); }
+.lp .partner { display: flex; align-items: center; justify-content: center; gap: 14px 24px; flex-wrap: wrap; text-align: left; }
+.lp .partner-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.lp .partner-logo { display: inline-flex; background: #fff; border-radius: 14px; padding: 8px 14px; box-shadow: 0 0 0 1px var(--line); }
+.lp .partner-logo img { height: 64px; width: auto; display: block; }
+.lp .partner-text { max-width: 440px; font-size: 15px; color: var(--muted); }
+.lp .partner-text b { color: var(--fg); }
+@media (max-width: 640px) { .lp .partner { flex-direction: column; text-align: center; } }
