@@ -65,3 +65,20 @@ export async function getDeposit(depositId: string): Promise<DepositStatus> {
     raw: data,
   };
 }
+
+// Page de paiement hébergée par PawaPay (lien de paiement) : le client y choisit MTN ou Airtel et saisit son numéro.
+// Le dépôt créé porte notre depositId : le webhook et getDeposit fonctionnent comme pour un dépôt direct.
+export async function createPaymentPage(args: { depositId: string; amount: number; returnUrl: string; reason: string }) {
+  return call("/v2/paymentpage", {
+    method: "POST",
+    body: JSON.stringify({
+      depositId: args.depositId,
+      returnUrl: args.returnUrl,
+      customerMessage: "Vocaly",
+      amountDetails: { amount: String(args.amount), currency: "XAF" },
+      country: "COG",
+      language: "FR",
+      reason: args.reason.slice(0, 50),
+    }),
+  });
+}

@@ -508,3 +508,11 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp .partner-text { max-width: 440px; font-size: 15px; color: var(--muted); }
 .lp .partner-text b { color: var(--fg); }
 @media (max-width: 640px) { .lp .partner { flex-direction: column; text-align: center; } }
+
+/* Tarifs dans l'espace client (page Abonnement) : même affichage que la page d'accueil, sur le fond de l'app */
+.lp.lp-embed { background: transparent; font-size: 16px; }
+.lp.lp-embed::before { display: none; }
+.lp .price-card form { margin-top: auto; display: grid; }
+.lp .price-card form .btn { margin-top: 0; cursor: pointer; font-family: inherit; }
+.lp .price-card .btn:disabled { opacity: .6; cursor: progress; transform: none; }
+.lp .price-flag.current { background: var(--fg); color: var(--bg); }

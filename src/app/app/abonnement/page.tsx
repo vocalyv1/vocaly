@@ -1,14 +1,24 @@
 import { getWorkspace } from "@/lib/workspace";
-import { Card, Notice, PageHeader, formatDate } from "@/components/app/ui";
+import { Button, Card, Notice, PageHeader, formatDate } from "@/components/app/ui";
 import { pawapayConfigured, OPERATORS } from "@/lib/billing/pawapay";
-import { ADDON, EARLY_BIRD, PLANS, TOPUP, PERIOD_LABEL, exitOfferPrice, formatFcfa, isPlan, planPrice, type Period } from "@/lib/billing/plans";
-import { earlyBirdFor, isActive, validExitOffer, type Subscription } from "@/lib/billing/subscription";
-import { BillingForm } from "./BillingForm";
+import { EARLY_BIRD, PLANS, TOPUP, PERIOD_LABEL, formatFcfa, isPlan, type Period } from "@/lib/billing/plans";
+import { earlyBirdFor, isActive, type Subscription } from "@/lib/billing/subscription";
+import { PricingTable } from "@/components/PricingTable";
+import { COMPARE_ROWS, pricingPlans } from "@/lib/billing/pricing";
+import { PaymentStatus } from "./PaymentStatus";
+import { payPlan } from "./actions";
+import "../../landing.css";
 import { upgradeHints } from "@/lib/billing/insights";
 import Link from "next/link";
 import { stripeConfigured } from "@/lib/billing/stripe";
 
 const STATUS: Record<string, string> = { pending: "En attente", completed: "Payé", failed: "Échoué" };
+const ERRORS: Record<string, string> = {
+  role: "Seul le propriétaire du compte peut payer l'abonnement.",
+  recharge: "Une recharge demande un abonnement actif.",
+  formulaire: "Choisissez un forfait.",
+  paiement: "Le lien de paiement est indisponible pour le moment. Réessayez dans quelques minutes ou écrivez-nous sur WhatsApp.",
+};
 
 function addMonth(iso: string) {
   const d = new Date(iso);
@@ -19,7 +29,7 @@ function formatDay(d: Date, tz: string) {
   return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: tz }).format(d);
 }
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ paiement?: string; annule?: string; recharge?: string; periode?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ paiement?: string; annule?: string; periode?: string; erreur?: string }> }) {
   const sp = await searchParams;
   const { supabase, business, role } = await getWorkspace();
   const { data: subRow } = await supabase.from("subscriptions").select("*").eq("business_id", business.id).maybeSingle();
@@ -34,12 +44,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const configured = momoOn || cardOn;
   const canPay = role === "owner" || role === "admin";
 
-  const prices = (Object.keys(PLANS) as (keyof typeof PLANS)[]).map((id) => ({
-    id, ...PLANS[id],
-    price: { monthly: planPrice(id, "monthly", early.eligible), yearly: planPrice(id, "yearly", early.eligible) },
-    exitYearly: exitOfferPrice(id),
-  }));
-  const offer = active ? null : await validExitOffer(supabase, business.id);
+  const current = active && isPlan(sub?.plan) ? sub!.plan as keyof typeof PLANS : null;
+  const plans = pricingPlans({
+    early: early.eligible,
+    current,
+    cta: (id) => (id === current ? "Renouveler" : `Choisir ${PLANS[id].name}`),
+  });
+  const seatsText = early.eligible && early.left != null ? `${early.left} place${early.left > 1 ? "s" : ""} sur ${EARLY_BIRD.slots} restante${early.left > 1 ? "s" : ""}` : null;
   const hints = await upgradeHints(supabase, business.id, sub);
 
   const includedSec = (sub?.minutes_included ?? 0) * 60;
@@ -48,11 +59,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const extraMin = Math.floor((sub?.extra_seconds ?? 0) / 60);
   const pct = includedSec ? Math.min(100, Math.round((usedSec / includedSec) * 100)) : 0;
   const resetAt = sub?.usage_period_start ? formatDay(addMonth(sub.usage_period_start), business.timezone) : null;
-  const pendingPayment = payments?.find((p) => p.status === "pending" && p.provider !== "stripe" && Date.now() - new Date(p.created_at).getTime() < 15 * 60 * 1000);
+  const returnId = sp.paiement && /^[0-9a-f-]{36}$/i.test(sp.paiement) ? sp.paiement : null;
 
   return (
     <div>
-      <PageHeader title="Abonnement" subtitle="Votre offre, vos minutes et le paiement par Mobile Money ou carte." />
+      <PageHeader title="Abonnement" subtitle="Votre offre, vos minutes, et le paiement par Mobile Money ou carte." />
 
       {sub && (
         <Card className="mb-6">
@@ -95,34 +106,36 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </Card>
       ))}
 
+      {returnId && <div className="mb-6"><PaymentStatus paymentId={returnId} /></div>}
+      {sp.annule === "1" && <div className="mb-6"><Notice>Paiement annulé. Aucun montant n&apos;a été débité.</Notice></div>}
+      {sp.erreur && <div className="mb-6"><Notice tone="error">{ERRORS[sp.erreur] ?? ERRORS.paiement}</Notice></div>}
       {!configured && (
         <div className="mb-6">
           <Notice>
-            Le paiement en ligne (Mobile Money et carte bancaire) est en cours d&apos;activation. En attendant, écrivez-nous sur WhatsApp au{" "}
-            <a className="underline" href="https://wa.me/242057949393" target="_blank" rel="noopener">+242 05 794 93 93</a> pour activer votre offre.
+            Le paiement en ligne (Mobile Money et carte bancaire) est en cours d&apos;activation. En attendant, le bouton de chaque forfait ouvre WhatsApp avec votre choix déjà écrit : notre équipe active votre offre.
           </Notice>
         </div>
       )}
       {!canPay && <div className="mb-6"><Notice>Seul le propriétaire du compte peut payer l&apos;abonnement.</Notice></div>}
 
-      <BillingForm
-        plans={prices}
-        active={active}
-        currentPlan={sub?.plan ?? null}
-        currentPeriod={(sub?.period as Period) ?? null}
-        early={{ eligible: early.eligible, left: early.left, discount: EARLY_BIRD.discount }}
-        topup={{ minutes: TOPUP.minutes, amount: TOPUP.amount }}
-        operators={Object.entries(OPERATORS).map(([value, label]) => ({ value, label }))}
-        disabled={!canPay}
-        methods={{ momo: momoOn, card: cardOn }}
-        pendingId={(sp.paiement && /^[0-9a-f-]{36}$/i.test(sp.paiement) ? sp.paiement : null) ?? pendingPayment?.id ?? null}
-        cancelled={sp.annule === "1"}
-        cardReturn={Boolean(sp.paiement)}
-        addon={ADDON}
-        initialKind={sp.recharge === "1" && active ? "topup" : "subscription"}
-        initialPeriod={sp.periode === "annuel" ? "yearly" : sp.periode === "mensuel" ? "monthly" : null}
-        offer={offer ? { expiresAt: offer.expires_at, discount: Number(offer.discount) } : null}
-      />
+      <div className="lp lp-embed">
+        <PricingTable plans={plans} rows={COMPARE_ROWS} seatsText={seatsText} payAction={canPay ? payPlan : undefined} initialYearly={sub?.period !== "monthly"} trialNote={false} />
+      </div>
+
+      {active && canPay && (
+        <Card className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="font-semibold">Recharge de {TOPUP.minutes} minutes : {formatFcfa(TOPUP.amount)}</p>
+              <p className="mt-1 text-sm text-gris">Sans date d&apos;expiration, utilisées après les minutes de votre offre.</p>
+            </div>
+            <form action={payPlan}>
+              <input type="hidden" name="kind" value="topup" />
+              <Button type="submit">Acheter la recharge</Button>
+            </form>
+          </div>
+        </Card>
+      )}
 
 
       <p className="mt-4 text-center text-sm text-gris">
