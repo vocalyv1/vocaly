@@ -116,6 +116,15 @@ export default async function Home() {
     <p className="example wrap">Exemple d’appel. Voxa est notre agent de démonstration : vous donnez le prénom de votre choix au vôtre.</p>
   </section>
 
+  {/* PARTENAIRE : MTI Congo (demande de Thierry du 29/11/2026) */}
+  <section className="partner-band" aria-label="Partenaire">
+    <div className="wrap partner">
+      <span className="partner-label">En partenariat avec</span>
+      <span className="partner-logo"><img src="/partners/mti-congo.png" alt="MTI Congo" width={640} height={390} loading="lazy" /></span>
+      <span className="partner-text"><b>MTI Congo</b>, intégrateur de solutions informatiques pour les entreprises depuis 1993, à Brazzaville, Pointe-Noire et Kinshasa.</span>
+    </div>
+  </section>
+
   {/* PROBLÈME */}
   <section className="pain">
     <div className="wrap">
@@ -315,7 +324,7 @@ export default async function Home() {
 <footer>
   <div className="wrap">
     <Logo className="logo" />
-    <span>Votre agent téléphonique IA</span>
+    <span>Votre agent téléphonique IA · En partenariat avec MTI Congo</span>
     <span className="right"><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/cgu">CGU</a> · © 2026 Vocaly · Brazzaville, Congo</span>
   </div>
 </footer>
