@@ -87,8 +87,8 @@ export async function upsertProviderAgent(existingId: string | null, name: strin
   return res.agentId;
 }
 
-// Essais dans le navigateur avant paiement : 5 conversations de 3 minutes au plus (décision Thierry 26/11/2026).
-export const TEST_LIMITS = { calls: 5, seconds: 180 };
+// Essais dans le navigateur avant paiement : 5 conversations de 2 minutes au plus (décision Thierry 29/11/2026, avant : 3 minutes).
+export const TEST_LIMITS = { calls: 5, seconds: 120 };
 
 // Nombre de conversations déjà passées avec l'agent de test (source : ElevenLabs, pas une estimation).
 export async function countTestConversations(agentId: string, max = TEST_LIMITS.calls) {

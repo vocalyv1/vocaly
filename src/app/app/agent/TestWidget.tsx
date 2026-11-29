@@ -57,7 +57,7 @@ export function TestWidget({ agentId, autoPrepare = false, testsLeft = null }: {
   return (
     <div>
       <p className="mb-3 text-sm text-gris">
-        Autorisez le micro, puis parlez à votre agent comme un client au téléphone. Chaque essai dure 3 minutes au plus.
+        Autorisez le micro, puis parlez à votre agent comme un client au téléphone. Chaque essai dure 2 minutes au plus.
         {left != null && ` Essais gratuits restants : ${left}.`}
       </p>
       {error && <Notice tone="error">{error}</Notice>}

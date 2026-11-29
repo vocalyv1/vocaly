@@ -9,7 +9,8 @@ import { logError } from "@/lib/supabase/admin";
 import { getWorkspace, type Agent } from "@/lib/workspace";
 
 // Date de mise en place de la limite d'essais (agents de test synchronisés avant : à resynchroniser).
-const TEST_LIMIT_SINCE = new Date("2026-11-26T22:30:00Z");
+// Date du dernier changement de limite : les agents de test synchronisés avant sont resynchronisés une fois.
+const TEST_LIMIT_SINCE = new Date("2026-11-29T18:15:00Z");
 
 export type ActionResult = { ok: boolean; message: string };
 
@@ -56,7 +57,7 @@ export async function publishAgent(): Promise<ActionResult> {
     : { ok: false, message: r.error };
 }
 
-// Démarre un essai dans le navigateur. Avant paiement : 5 essais de 3 minutes au plus, comptés chez ElevenLabs.
+// Démarre un essai dans le navigateur. Avant paiement : 5 essais de 2 minutes au plus, comptés chez ElevenLabs.
 export async function startTestSession(): Promise<{ ok: boolean; message?: string; signedUrl?: string; left?: number | null }> {
   const { supabase, agent, business } = await getWorkspace();
   if (!agent?.provider_test_agent_id) return { ok: false, message: "L'agent de test n'est pas encore prêt." };
@@ -69,7 +70,7 @@ export async function startTestSession(): Promise<{ ok: boolean; message?: strin
       left = Math.max(0, TEST_LIMITS.calls - used);
       if (left === 0) return { ok: false, left: 0, message: `Vous avez utilisé vos ${TEST_LIMITS.calls} essais gratuits. Activez votre agent pour continuer à le tester et le relier à votre numéro.` };
     }
-    // Agents de test créés avant la limite : on les resynchronise une fois (privés, 3 minutes max).
+    // Agents de test créés avant la limite : on les resynchronise une fois (privés, durée max des essais).
     if (!agent.draft_synced_at || new Date(agent.draft_synced_at) < TEST_LIMIT_SINCE) {
       const r = await syncDraft(supabase, business, agent);
       if (!r.ok) return { ok: false, message: r.error };
