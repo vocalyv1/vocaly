@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BUSINESS_PLUS_FOR_WHO, EARLY_BIRD, PLANS, TOPUP, earlyBirdClosed, formatFcfa, planPrice } from "@/lib/billing/plans";
+import { EARLY_BIRD, PLANS, TOPUP, earlyBirdClosed, formatFcfa, planPrice } from "@/lib/billing/plans";
 import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
 import { LandingThemeButton } from "@/components/LandingThemeButton";
@@ -9,6 +9,7 @@ import { LandingTracker } from "@/components/LandingTracker";
 import { LandingSounds } from "@/components/LandingSounds";
 import { LossCalculator } from "@/components/LossCalculator";
 import { PricingTable } from "@/components/PricingTable";
+import { COMPARE_ROWS, pricingPlans } from "@/lib/billing/pricing";
 import { StepsStory } from "@/components/StepsStory";
 import { Reveal } from "@/components/Reveal";
 import { LandingFloat } from "@/components/LandingFloat";
@@ -212,36 +213,8 @@ export default async function Home() {
       </div>
       <PricingTable
         seatsText={!closed && left != null && left > 0 ? seatsText : null}
-        plans={[
-          ...(Object.keys(PLANS) as (keyof typeof PLANS)[]).map((id) => {
-            const early = PLANS[id].earlyBird && !closed && left != null && left > 0;
-            return {
-              id,
-              name: PLANS[id].name,
-              forWho: PLANS[id].forWho,
-              minutes: PLANS[id].minutes,
-              monthly: PLANS[id].monthly,
-              yearly: PLANS[id].yearly,
-              earlyMonthly: early ? planPrice(id, "monthly", true) : null,
-              earlyYearly: early ? planPrice(id, "yearly", true) : null,
-              cta: id === "starter" ? "Créer mon agent" : "Essayer gratuitement",
-              href: "/onboarding",
-              featured: id === "essentiel",
-            };
-          }),
-          { id: "business" as const, name: "Business+", forWho: BUSINESS_PLUS_FOR_WHO, minutes: null, monthly: null, yearly: null, earlyMonthly: null, earlyYearly: null, cta: "Parler à l’équipe", href: "https://wa.me/242057949393?text=Bonjour%2C%20je%20souhaite%20un%20devis%20Vocaly%20Business%2B", external: true },
-        ]}
-        rows={[
-          { label: "Minutes d’appels par mois", values: [`${PLANS.starter.minutes}`, `${PLANS.essentiel.minutes}`, `${PLANS.pro.minutes}`, "Sur mesure"] },
-          { label: "Agent sur votre numéro actuel", values: [true, true, true, true] },
-          { label: "Répond 24 h/24, en français", values: [true, true, true, true] },
-          { label: "Résumé de chaque appel (e-mail et Rapports)", values: [true, true, true, true] },
-          { label: "Prise de demandes de rendez-vous", values: [true, true, true, true] },
-          { label: "Transfert vers un humain", values: [false, true, true, true] },
-          { label: "Support prioritaire sur WhatsApp", values: [false, false, true, true] },
-          { label: "Plusieurs numéros et plusieurs agents", values: [false, false, false, true] },
-          { label: `Offre Fondateur : −${EARLY_BIRD.discount * 100} % la 1re année`, values: [false, true, true, false] },
-        ]}
+        plans={pricingPlans({ early: !closed && left != null && left > 0, cta: (id) => (id === "starter" ? "Créer mon agent" : "Essayer gratuitement") })}
+        rows={COMPARE_ROWS}
       />
       <p className="plan-note">Annuel : 10 mois payés pour 12. Remboursement du premier paiement d’abonnement sur simple message WhatsApp dans les 14 jours (<a href="/cgu">conditions</a>). Minutes en plus : {formatFcfa(TOPUP.amount)} les {TOPUP.minutes} minutes, sans date d’expiration. Les minutes du forfait se renouvellent chaque mois.</p>
     </div>

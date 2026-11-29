@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 
 // Tarifs, six règles : les fonctionnalités dans un tableau comparatif, des prix lisibles,
@@ -20,6 +21,7 @@ export type PricingPlan = {
   href: string;
   external?: boolean;
   featured?: boolean;
+  current?: boolean; // offre actuelle du client (espace client)
 };
 
 export type CompareRow = { label: string; values: (boolean | string)[] };
@@ -28,8 +30,18 @@ const fcfa = (n: number) => new Intl.NumberFormat("fr-FR").format(Math.round(n))
 
 const CHECK = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>;
 
-export function PricingTable({ plans, rows, seatsText }: { plans: PricingPlan[]; rows: CompareRow[]; seatsText: string | null }) {
-  const [yearly, setYearly] = useState(true);
+// Bouton de paiement (espace client) : envoie le forfait et la période, le serveur redirige vers la page de paiement.
+function PayButton({ className, label }: { className: string; label: string }) {
+  const { pending } = useFormStatus();
+  return <button type="submit" className={className} disabled={pending}>{pending ? "Redirection vers le paiement…" : label}</button>;
+}
+
+// payAction : dans l'espace client, chaque bouton de forfait mène au paiement au lieu de l'inscription.
+export function PricingTable({ plans, rows, seatsText, payAction, initialYearly = true, trialNote = true }: {
+  plans: PricingPlan[]; rows: CompareRow[]; seatsText: string | null;
+  payAction?: (form: FormData) => Promise<void>; initialYearly?: boolean; trialNote?: boolean;
+}) {
+  const [yearly, setYearly] = useState(initialYearly);
 
   return (
     <div className="pricing">
@@ -47,7 +59,7 @@ export function PricingTable({ plans, rows, seatsText }: { plans: PricingPlan[];
           const early = yearly ? (p.earlyYearly != null ? p.earlyYearly / 12 : null) : p.earlyMonthly;
           return (
             <article key={p.id} className={`price-card${p.featured ? " featured" : ""}`}>
-              {p.featured && <span className="price-flag">Recommandé</span>}
+              {p.current ? <span className="price-flag current">Votre offre</span> : p.featured && <span className="price-flag">Recommandé</span>}
               <h3 className="price-name">{p.name}</h3>
               <p className="price-for">{p.forWho}</p>
               {perMonth != null ? (
@@ -71,7 +83,13 @@ export function PricingTable({ plans, rows, seatsText }: { plans: PricingPlan[];
                 </>
               )}
               <p className="price-minutes">{p.minutes != null ? <><b>{p.minutes} minutes</b> par mois, environ {Math.round(p.minutes / 2)} appels</> : <b>Plusieurs lignes, gros volumes</b>}</p>
-              {p.external ? (
+              {payAction && !p.external ? (
+                <form action={payAction}>
+                  <input type="hidden" name="plan" value={p.id} />
+                  <input type="hidden" name="period" value={yearly ? "yearly" : "monthly"} />
+                  <PayButton className={`btn ${p.featured ? "btn-primary" : "btn-ghost"}`} label={p.cta} />
+                </form>
+              ) : p.external ? (
                 <a className={`btn ${p.featured ? "btn-primary" : "btn-ghost"}`} href={p.href} target="_blank" rel="noopener">{p.cta}</a>
               ) : (
                 <Link className={`btn ${p.featured ? "btn-primary" : "btn-ghost"}`} href={p.href}>{p.cta}</Link>
@@ -85,7 +103,7 @@ export function PricingTable({ plans, rows, seatsText }: { plans: PricingPlan[];
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>Paiement sécurisé : MTN Mobile Money, Airtel Money ou carte</li>
         <li>{CHECK}Sans engagement</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /><path d="m9 12 2 2 4-4" /></svg>Satisfait ou remboursé 14 jours</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>Essai gratuit avant de payer</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>{trialNote ? "Essai gratuit avant de payer" : "Activation dès le paiement reçu"}</li>
       </ul>
 
       <div className="compare">
