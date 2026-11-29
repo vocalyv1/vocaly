@@ -85,7 +85,7 @@ export function CallDemo() {
       </button>
       <div className={`transcript${playing ? " is-playing" : ""}`}>
         {LINES.map((l, i) => (
-          <div key={i} className={`msg ${l.who}${active === i ? " speaking" : ""}`}>
+          <div key={i} className={`msg ${l.who}${active === i ? " speaking" : ""}`} style={{ ["--i" as string]: i }}>
             <small>{l.who === "agent" ? "Voxa" : "Client"}</small>{l.text}
           </div>
         ))}

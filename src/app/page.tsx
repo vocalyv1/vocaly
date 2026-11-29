@@ -8,13 +8,15 @@ import { HeroStart } from "@/components/HeroStart";
 import { LandingTracker } from "@/components/LandingTracker";
 import { LandingSounds } from "@/components/LandingSounds";
 import { LossCalculator } from "@/components/LossCalculator";
-import { PlanFinder } from "@/components/PlanFinder";
+import { PricingTable } from "@/components/PricingTable";
+import { StepsStory } from "@/components/StepsStory";
+import { Reveal } from "@/components/Reveal";
 import { LandingFloat } from "@/components/LandingFloat";
 import { earlyBirdFor } from "@/lib/billing/subscription";
 import "./landing.css";
 
-// Site vitrine (page d'accueil). Règle Leo Grindarss : un titre qui dit le bénéfice,
-// un seul bouton (vers l'inscription) et le produit au centre du hero.
+// Site vitrine (page d'accueil), direction A « le téléphone au centre » choisie par Thierry le 29/11/2026.
+// Règle Leo Grindarss : un titre qui dit le bénéfice, un seul bouton (vers l'inscription) et le produit au centre du hero.
 export const metadata: Metadata = {
   title: "Vocaly — votre agent téléphonique IA",
   description:
@@ -38,7 +40,6 @@ async function seatsLeft() {
   }
 }
 
-const SHIELD = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>;
 
 export default async function Home() {
   const left = await seatsLeft();
@@ -48,6 +49,7 @@ export default async function Home() {
 <LandingTracker />
 <LandingSounds />
 <LandingFloat />
+<Reveal />
 <header className="top">
   <div className="wrap">
     <a href="#top" aria-label="Vocaly, accueil"><Logo className="logo" /></a>
@@ -66,20 +68,26 @@ export default async function Home() {
 </header>
 
 <main>
-  {/* HERO : ce que fait le produit + le bénéfice + un seul CTA */}
+  {/* HERO : titre centré, un seul bouton, et le produit au centre (un appel qui se déroule dans le téléphone) */}
   <section className="hero">
-    <div className="wrap">
-      <div>
-        <span className="badge"><span className="dot"></span>{left === 0 ? "Avant-première complète" : <>Avant-première · <span className="seats-left">{seatsText}</span></>}</span>
-        <h1>Plus aucun appel client perdu. <span className="soft">Même à 21 h.</span></h1>
-        <p className="lead">Vocaly vous donne un agent téléphonique IA qui décroche à votre place, 24 h/24, en français. Il répond avec vos prix et vos horaires, note les demandes de rendez-vous et vous envoie le résumé de chaque appel.</p>
-        <HeroStart />
-        <p className="hero-note"><span>Prêt en 5 minutes</span><span>Test gratuit dans le navigateur</span><span>Satisfait ou remboursé 14 jours</span><a href="#demo">Voir la démo (1 min)</a></p>
-      </div>
+    <div className="wrap hero-copy">
+      <span className="badge"><span className="dot"></span>{left === 0 ? "Avant-première complète" : <>Avant-première · <span className="seats-left">{seatsText}</span></>}</span>
+      <h1>Votre téléphone sonne. <span className="soft">Quelqu’un décroche, toujours.</span></h1>
+      <p className="lead">Vocaly vous donne un agent téléphonique IA qui décroche à votre place, 24 h/24, en français. Il répond avec vos prix et vos horaires, note les demandes de rendez-vous et vous envoie le résumé de chaque appel.</p>
+      <HeroStart />
+      <p className="hero-note"><span>Prêt en 5 minutes</span><span>Essai gratuit avant de payer</span><span>Satisfait ou remboursé 14 jours</span></p>
+    </div>
 
-      {/* Le produit au centre : un appel réel, puis le résumé */}
-      <div>
-        <article className="call" aria-label="Exemple d’appel traité par un agent Vocaly">
+    <div className="stage">
+      <div className="halo" aria-hidden="true"></div>
+      <div className="ring r1" aria-hidden="true"></div>
+      <div className="ring r2" aria-hidden="true"></div>
+      <div className="float f1" aria-hidden="true"><span className="eyebrow">21:07</span><b>Appel entrant</b><span>Cabinet fermé, personne à l’accueil</span></div>
+      <div className="float f2" aria-hidden="true"><span className="status">Appel traité</span><b>Résumé envoyé à 21:09</b><span>Rendez-vous demandé pour demain</span></div>
+      <div className="float f3" aria-hidden="true"><b>Plusieurs appels en même temps</b><span>Plus jamais de ligne occupée</span></div>
+      <div className="phone-frame">
+        <article className="call phone-screen" aria-label="Exemple d’appel traité par un agent Vocaly">
+          <div className="notch" aria-hidden="true"></div>
           <div className="call-head">
             <div className="avatar" aria-hidden="true">V</div>
             <div className="who">
@@ -95,22 +103,21 @@ export default async function Home() {
               <span className="when">Résumé envoyé à 21:09</span>
             </div>
             <p><strong>Demande de rendez-vous :</strong> Grâce Okemba, pédiatrie, demain matin. À rappeler au 06 512 34 56 pour confirmer l’heure.</p>
-            <div className="tags"><span className="tag">Rendez-vous</span><span className="tag">Nouveau patient</span></div>
           </div>
         </article>
-        <p className="example">Exemple d’appel. Voxa est notre agent de démonstration : vous donnez le prénom de votre choix au vôtre.</p>
       </div>
     </div>
+    <p className="example wrap">Exemple d’appel. Voxa est notre agent de démonstration : vous donnez le prénom de votre choix au vôtre.</p>
   </section>
 
   {/* PROBLÈME */}
   <section className="pain">
     <div className="wrap">
-      <div className="section-head">
+      <div className="section-head center" data-reveal>
         <span className="eyebrow">Le vrai coût d’un appel manqué</span>
         <h2 className="h2">Un client qui tombe sur votre répondeur appelle quelqu’un d’autre.</h2>
       </div>
-      <div className="pain-grid">
+      <div className="pain-grid" data-reveal>
         <div className="pain-item">
           <span className="time">10:15</span>
           <h3>Vous êtes occupé</h3>
@@ -133,7 +140,7 @@ export default async function Home() {
   {/* CALCULATEUR */}
   <section id="calcul">
     <div className="wrap">
-      <div className="section-head">
+      <div className="section-head center" data-reveal>
         <span className="eyebrow">Faites le calcul</span>
         <h2 className="h2">Combien vous coûtent vos appels manqués ?</h2>
         <p className="lead">Entrez vos propres chiffres. Rien n’est enregistré.</p>
@@ -142,44 +149,25 @@ export default async function Home() {
     </div>
   </section>
 
-  {/* COMMENT ÇA MARCHE */}
+  {/* COMMENT ÇA MARCHE : étapes qui s'allument au défilement, écran collant à droite */}
   <section id="comment">
     <div className="wrap">
-      <div className="section-head">
+      <div className="section-head center" data-reveal>
         <span className="eyebrow">Comment ça marche</span>
-        <h2 className="h2">Votre agent est prêt avant la fin de votre café.</h2>
+        <h2 className="h2">Trois minutes pour le créer. Il travaille pour vous toute l’année.</h2>
       </div>
-      <div className="steps">
-        <div className="step">
-          <span className="num">1</span>
-          <h3>Répondez à quelques questions</h3>
-          <p>Votre métier, vos horaires, ce que vos clients demandent le plus. Vocaly crée votre agent à partir de vos réponses.</p>
-          <span className="dur">≈ 3 minutes</span>
-        </div>
-        <div className="step">
-          <span className="num">2</span>
-          <h3>Donnez-lui votre mémoire</h3>
-          <p>Le lien de votre site, ou simplement vos documents : liste de prix, menu, catalogue, photos de vos tarifs.</p>
-          <span className="dur">≈ 2 minutes</span>
-        </div>
-        <div className="step">
-          <span className="num">3</span>
-          <h3>Il décroche pour vous</h3>
-          <p>Vos appels arrivent chez votre agent. Vous recevez un résumé après chaque appel et vous gardez la main à tout moment.</p>
-          <span className="dur">24 h/24, 7 j/7</span>
-        </div>
-      </div>
+      <StepsStory />
     </div>
   </section>
 
   {/* FONCTIONNALITÉS */}
   <section id="fonctions" style={{paddingTop: "0"}}>
     <div className="wrap">
-      <div className="section-head">
+      <div className="section-head center" data-reveal>
         <span className="eyebrow">Ce que fait votre agent</span>
         <h2 className="h2">Un standardiste qui ne dort jamais.</h2>
       </div>
-      <div className="features">
+      <div className="features" data-reveal>
         <div className="feature">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <h3>Il décroche jour et nuit</h3>
@@ -215,9 +203,9 @@ export default async function Home() {
   </section>
 
   {/* MÉTIERS */}
-  <section style={{paddingTop: "0"}}>
+  <section className="trades-band">
     <div className="wrap">
-      <div className="section-head">
+      <div className="section-head center" data-reveal>
         <span className="eyebrow">Pour qui</span>
         <h2 className="h2">Pour toutes les entreprises dont le téléphone sonne.</h2>
       </div>
@@ -253,41 +241,55 @@ export default async function Home() {
     </div>
   </section>
 
-  {/* TARIFS */}
-  <section id="tarifs" style={{paddingTop: "0"}}>
+  {/* TARIFS : tableau comparatif, prix lisibles, offre recommandée, mensuel/annuel, boutons clairs, réassurance */}
+  <section id="tarifs">
     <div className="wrap">
-      <div className="section-head">
+      <div className="section-head center" data-reveal>
         <span className="eyebrow">Tarifs</span>
-        <h2 className="h2">Deux questions, et on vous dit quel forfait prendre.</h2>
-        <p className="lead">Vous essayez votre agent gratuitement avant de payer. Sans engagement.</p>
-        <span className="guarantee">{SHIELD}Satisfait ou remboursé 14 jours</span>
+        <h2 className="h2">Des tarifs simples, en francs CFA.</h2>
+        <p className="lead">Essayez votre agent gratuitement, puis choisissez le forfait qui suit votre nombre d’appels.</p>
       </div>
-      <PlanFinder
+      <PricingTable
         seatsText={left != null && left > 0 ? seatsText : null}
-        whatsapp="https://wa.me/242057949393?text=Bonjour%2C%20je%20souhaite%20un%20devis%20Vocaly%20Business%2B"
         plans={[
-          ...(Object.keys(PLANS) as (keyof typeof PLANS)[]).map((id) => ({
-            id,
-            name: PLANS[id].name,
-            forWho: PLANS[id].forWho,
-            minutes: PLANS[id].minutes,
-            monthly: PLANS[id].monthly,
-            yearly: PLANS[id].yearly,
-            early: PLANS[id].earlyBird && left != null && left > 0 ? planPrice(id, "monthly", true) : null,
-            transfer: id !== "starter",
-            extra: id === "pro" ? "support prioritaire WhatsApp" : undefined,
-          })),
-          { id: "business" as const, name: "Business+", forWho: BUSINESS_PLUS_FOR_WHO, minutes: null, monthly: null, yearly: null, early: null, transfer: true, extra: "plusieurs numéros et agents" },
+          ...(Object.keys(PLANS) as (keyof typeof PLANS)[]).map((id) => {
+            const early = PLANS[id].earlyBird && left != null && left > 0;
+            return {
+              id,
+              name: PLANS[id].name,
+              forWho: PLANS[id].forWho,
+              minutes: PLANS[id].minutes,
+              monthly: PLANS[id].monthly,
+              yearly: PLANS[id].yearly,
+              earlyMonthly: early ? planPrice(id, "monthly", true) : null,
+              earlyYearly: early ? planPrice(id, "yearly", true) : null,
+              cta: id === "starter" ? "Créer mon agent" : "Essayer gratuitement",
+              href: "/onboarding",
+              featured: id === "essentiel",
+            };
+          }),
+          { id: "business" as const, name: "Business+", forWho: BUSINESS_PLUS_FOR_WHO, minutes: null, monthly: null, yearly: null, earlyMonthly: null, earlyYearly: null, cta: "Parler à l’équipe", href: "https://wa.me/242057949393?text=Bonjour%2C%20je%20souhaite%20un%20devis%20Vocaly%20Business%2B", external: true },
+        ]}
+        rows={[
+          { label: "Minutes d’appels par mois", values: [`${PLANS.starter.minutes}`, `${PLANS.essentiel.minutes}`, `${PLANS.pro.minutes}`, "Sur mesure"] },
+          { label: "Agent sur votre numéro actuel", values: [true, true, true, true] },
+          { label: "Répond 24 h/24, en français", values: [true, true, true, true] },
+          { label: "Résumé de chaque appel (e-mail et Rapports)", values: [true, true, true, true] },
+          { label: "Prise de demandes de rendez-vous", values: [true, true, true, true] },
+          { label: "Transfert vers un humain", values: [false, true, true, true] },
+          { label: "Support prioritaire sur WhatsApp", values: [false, false, true, true] },
+          { label: "Plusieurs numéros et plusieurs agents", values: [false, false, false, true] },
+          { label: `Avant-première : −${EARLY_BIRD.discount * 100} % la 1re année`, values: [false, true, true, false] },
         ]}
       />
-      <p className="plan-note">Remboursement du premier paiement d’abonnement sur simple message WhatsApp dans les 14 jours (<a href="/cgu">conditions</a>). Minutes en plus : {formatFcfa(TOPUP.amount)} les {TOPUP.minutes} minutes, sans date d’expiration. Les minutes du forfait se renouvellent chaque mois.</p>
+      <p className="plan-note">Annuel : 10 mois payés pour 12. Remboursement du premier paiement d’abonnement sur simple message WhatsApp dans les 14 jours (<a href="/cgu">conditions</a>). Minutes en plus : {formatFcfa(TOPUP.amount)} les {TOPUP.minutes} minutes, sans date d’expiration. Les minutes du forfait se renouvellent chaque mois.</p>
     </div>
   </section>
 
   {/* OFFRE AVANT-PREMIÈRE */}
   <section id="offre">
     <div className="wrap">
-      <div className="offer-card">
+      <div className="offer-card" data-reveal>
         <div>
           <span className="eyebrow">Avant-première</span>
           <h2 className="h2">Les premières places sont ouvertes, à prix réduit.</h2>
@@ -311,7 +313,7 @@ export default async function Home() {
   {/* FAQ */}
   <section id="faq" style={{paddingTop: "0"}}>
     <div className="wrap">
-      <div className="section-head">
+      <div className="section-head center" data-reveal>
         <span className="eyebrow">Questions fréquentes</span>
         <h2 className="h2">Ce qu’on nous demande le plus.</h2>
       </div>
@@ -361,12 +363,16 @@ export default async function Home() {
   </section>
 
   {/* CTA FINAL */}
-  <section className="final pain">
+  <section className="final">
     <div className="wrap">
-      <span className="eyebrow">Ce soir, quelqu’un va vous appeler</span>
-      <h2>Faites en sorte que quelqu’un décroche.</h2>
-      <Link className="btn btn-primary btn-invert" href="/onboarding">Créer mon agent en 5 minutes</Link>
-      <p className="lead">Une question avant de commencer ? WhatsApp au <a className="phone" href="https://wa.me/242057949393" target="_blank" rel="noopener">+242 05 794 93 93</a></p>
+      <div className="final-card" data-reveal>
+        <span className="eyebrow">Ce soir, quelqu’un va vous appeler</span>
+        <h2>Faites en sorte que quelqu’un décroche.</h2>
+        <div className="final-ctas">
+          <Link className="btn btn-primary btn-invert" href="/onboarding">Créer mon agent en 5 minutes</Link>
+          <a className="btn btn-line" href="https://wa.me/242057949393" target="_blank" rel="noopener">WhatsApp <span className="phone">+242 05 794 93 93</span></a>
+        </div>
+      </div>
     </div>
   </section>
 </main>
