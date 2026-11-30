@@ -36,7 +36,7 @@ export async function saveOnboarding(payload: unknown): Promise<SaveResult> {
     .insert({
       owner_id: user.id,
       name: answers.businessName,
-      sector: answers.sector,
+      sector: answers.sector === "autre" && answers.sectorOther ? answers.sectorOther : answers.sector,
       city: answers.city,
       description: answers.activity,
       hours: answers.hours,

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getWorkspace } from "@/lib/workspace";
 import { AddKnowledge } from "@/app/app/agent/connaissances/AddKnowledge";
+import { FailedNotice } from "./FailedNotice";
 
 const KIND_LABEL: Record<string, string> = { faq: "Question", text: "Texte", file: "Document", url: "Site web" };
 
@@ -21,6 +22,8 @@ export default async function OnboardingKnowledgePage() {
         Ajoutez le lien de votre site ou vos documents : liste de prix, menu, catalogue, brochure. Votre agent répond uniquement à partir de ces informations.
         Vous pourrez en ajouter d&apos;autres plus tard dans « Connaissances ».
       </p>
+
+      <FailedNotice />
 
       <div className="mt-6 rounded-3xl border border-ligne bg-surface p-5">
         <AddKnowledge initial="url" />

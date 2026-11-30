@@ -17,9 +17,10 @@ export const SECTORS: Option[] = [
   { value: "immobilier", label: "Immobilier, location" },
   { value: "beaute", label: "Beauté, coiffure, bien-être" },
   { value: "garage", label: "Garage, artisan, dépannage" },
-  { value: "commerce", label: "Commerce, boutique, distribution" },
-  { value: "services", label: "Services aux entreprises, cabinet, agence" },
-  { value: "autre", label: "Autre activité" },
+  { value: "banque", label: "Banque, finance & microfinance" },
+  { value: "commerce", label: "Commerce & distribution" },
+  { value: "services", label: "Services aux entreprises" },
+  { value: "autre", label: "Autre (précisez)" },
 ];
 
 // Villes du Congo-Brazzaville (chefs-lieux de département et principales villes).
@@ -101,6 +102,8 @@ export const QUESTIONS: Question[] = [
 export const QuizAnswersSchema = z.object({
   businessName: z.string().min(2),
   sector: z.string(),
+  // Activité écrite par l'utilisateur quand il choisit « Autre ».
+  sectorOther: z.string().trim().max(80).optional(),
   activity: z.string().min(3),
   city: z.string().min(2),
   callsPerDay: z.string(),

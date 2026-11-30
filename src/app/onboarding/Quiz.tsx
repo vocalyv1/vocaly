@@ -40,7 +40,10 @@ export function Quiz() {
     track("quiz_start", { prefilled });
   }, []);
 
-  const canContinue = useMemo(() => isAnswered(q, answers[q.id]), [q, answers]);
+  const canContinue = useMemo(
+    () => isAnswered(q, answers[q.id]) && (q.id !== "sector" || answers.sector !== "autre" || String(answers.sectorOther ?? "").trim().length >= 2),
+    [q, answers],
+  );
 
   function setValue(value: string | string[]) {
     setAnswers((prev) => ({ ...prev, [q.id]: value }));
@@ -49,7 +52,7 @@ export function Quiz() {
   function next() {
     track("quiz_step", { step: step + 1, id: q.id });
     if (step < QUESTIONS.length - 1) return setStep(step + 1);
-    const parsed = QuizAnswersSchema.safeParse(answers);
+    const parsed = QuizAnswersSchema.safeParse(answers.sector === "autre" ? answers : { ...answers, sectorOther: undefined });
     if (!parsed.success) return;
     const draft = generateAgent(parsed.data);
     localStorage.setItem("vocaly-onboarding", JSON.stringify({ answers: parsed.data, draft }));
@@ -71,7 +74,7 @@ export function Quiz() {
           <h1 className="mb-2 text-2xl font-semibold text-noir">{q.title}</h1>
           {q.help && <p className="mb-4 text-gris">{q.help}</p>}
 
-          <div className={`mt-4 ${q.kind !== "text" && q.options.length > 10 ? "grid grid-cols-2 gap-2" : "flex flex-col gap-3"}`}>
+          <div className={`mt-4 ${q.kind === "text" ? "flex flex-col gap-3" : `quiz-options ${q.options.length > 10 ? "grid grid-cols-2 gap-2" : "flex flex-col gap-3"}`}`}>
             {q.kind === "text" ? (
               <input
                 autoFocus
@@ -106,6 +109,17 @@ export function Quiz() {
               })
             )}
           </div>
+          {q.id === "sector" && answers.sector === "autre" && (
+            <input
+              autoFocus
+              maxLength={80}
+              className="mt-3 w-full rounded-xl border border-ligne px-4 py-3 text-lg outline-none focus:border-brand"
+              placeholder="Écrivez votre activité (ex. Imprimerie, ONG, cabinet d'avocats)"
+              value={(answers.sectorOther as string) ?? ""}
+              onChange={(e) => setAnswers((prev) => ({ ...prev, sectorOther: e.target.value }))}
+              onKeyDown={(e) => e.key === "Enter" && canContinue && next()}
+            />
+          )}
         </div>
 
         <div className="mt-8 flex justify-between">
@@ -141,7 +155,7 @@ function AgentPreview({ answers }: { answers: Answers }) {
   const reasons = (answers.callReasons as string[] | undefined) ?? [];
   const rows: [string, string][] = [
     ["Entreprise", business],
-    ["Activité", str("sector") ? SECTORS.find((s) => s.value === str("sector"))?.label ?? "" : ""],
+    ["Activité", str("sector") === "autre" ? str("sectorOther") : str("sector") ? SECTORS.find((s) => s.value === str("sector"))?.label ?? "" : ""],
     ["Ville", str("city") ? CITIES.find((c) => c.value === str("city"))?.label ?? str("city") : ""],
     ["Motifs d'appel", reasons.map((r) => label("callReasons", r).split(" (")[0]).join(", ")],
     ["Rôle principal", str("goal") ? label("goal", str("goal")) : ""],
@@ -188,7 +202,6 @@ function BuildUp({ draft, onDone }: { draft: AgentDraft; onDone: () => void }) {
   const steps = [
     "Message d'accueil rédigé",
     `Consignes de l'agent écrites (${draft.instructions.split("\n").length} règles)`,
-    `${draft.faq.length} questions fréquentes de votre secteur préparées`,
     `${draft.tags.length} étiquettes pour classer vos appels`,
     voice ? `Voix choisie : ${voice}` : "Voix choisie",
   ];

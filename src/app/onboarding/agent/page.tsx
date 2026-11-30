@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import type { AgentDraft } from "@/lib/agent/generate";
 import { VOICES } from "@/lib/agent/voices";
 import { BRAND } from "@/lib/brand";
+import { describe, savePendingKnowledge, type PendingKnowledge } from "@/lib/onboarding/pendingKnowledge";
 
 // Écran « l'utilisateur corrige au lieu d'écrire » : tout est pré-rempli par le quiz.
 export default function AgentReviewPage() {
   const [draft, setDraft] = useState<AgentDraft | null>(null);
+  const [knowledge, setKnowledge] = useState<PendingKnowledge[]>([]);
+  const [saving, setSaving] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -29,7 +32,7 @@ export default function AgentReviewPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <h1 className="text-2xl font-semibold text-noir">Votre agent est prêt</h1>
-      <p className="mt-1 text-gris">Relisez et corrigez si besoin. Vous ajouterez ses connaissances juste après.</p>
+      <p className="mt-1 text-gris">Relisez, corrigez si besoin et donnez-lui vos informations : documents, site web ou texte.</p>
 
       <section className="mt-8 grid gap-6">
         <Field label="Nom de l'agent">
@@ -83,33 +86,23 @@ export default function AgentReviewPage() {
           </div>
         </Field>
 
-        <Field label="FAQ de départ (complétez les réponses)">
-          <div className="grid gap-3">
-            {draft.faq.map((f, i) => (
-              <div key={i} className="rounded-xl border border-ligne p-3">
-                <div className="mb-2 text-sm font-medium">{f.q}</div>
-                <input
-                  className="input" placeholder="Votre réponse"
-                  value={f.a}
-                  onChange={(e) => set("faq", draft.faq.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))}
-                />
-              </div>
-            ))}
-          </div>
-        </Field>
+        <Knowledge items={knowledge} onChange={setKnowledge} />
       </section>
 
       <div className="mt-10 flex justify-end">
         <button
           type="button"
-          onClick={() => {
+          disabled={saving}
+          onClick={async () => {
+            setSaving(true);
             const raw = JSON.parse(localStorage.getItem("vocaly-onboarding") ?? "{}");
-            localStorage.setItem("vocaly-onboarding", JSON.stringify({ ...raw, draft }));
+            localStorage.setItem("vocaly-onboarding", JSON.stringify({ ...raw, draft: { ...draft, faq: [] } }));
+            try { await savePendingKnowledge(knowledge); } catch {}
             router.push("/onboarding/enregistrer");
           }}
-          className="rounded-xl bg-brand px-6 py-3 font-medium text-sur-brand"
+          className="rounded-xl bg-brand px-6 py-3 font-medium text-sur-brand disabled:opacity-50"
         >
-          Enregistrer mon agent
+          {saving ? "Enregistrement…" : "Enregistrer mon agent"}
         </button>
       </div>
     </main>
@@ -122,5 +115,107 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="text-sm font-medium text-noir">{label}</span>
       {children}
     </label>
+  );
+}
+
+const MAX_FILE = 4 * 1024 * 1024;
+const EXT = /\.(pdf|docx|txt|md)$/i;
+
+// Connaissances de l'agent : ce qu'il sait vient uniquement de ce que l'entreprise fournit.
+function Knowledge({ items, onChange }: { items: PendingKnowledge[]; onChange: (v: PendingKnowledge[]) => void }) {
+  const [tab, setTab] = useState<"file" | "url" | "text">("file");
+  const [url, setUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [error, setError] = useState("");
+  const add = (item: PendingKnowledge) => { onChange([...items, item]); setError(""); };
+
+  return (
+    <div className="grid gap-3">
+      <div>
+        <span className="text-sm font-medium text-noir">Connaissances de l&apos;agent</span>
+        <p className="text-sm text-gris">
+          L&apos;agent répond uniquement à partir de ce que vous lui donnez : tarifs, services, horaires, procédures.
+          Vous pourrez en ajouter d&apos;autres plus tard.
+        </p>
+      </div>
+
+      <div className="flex gap-1 rounded-xl bg-perle p-1 text-sm" role="tablist">
+        {([["file", "Documents"], ["url", "Site web"], ["text", "Texte"]] as const).map(([k, l]) => (
+          <button
+            key={k} type="button" role="tab" aria-selected={tab === k}
+            onClick={() => { setTab(k); setError(""); }}
+            className={`flex-1 rounded-lg px-3 py-2 ${tab === k ? "bg-surface font-medium text-noir shadow-sm" : "text-gris"}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {tab === "file" && (
+        <label className="grid cursor-pointer place-items-center gap-1 rounded-xl border border-dashed border-ligne px-4 py-6 text-center hover:border-brand">
+          <span className="font-medium text-noir">Ajouter des documents de référence</span>
+          <span className="text-xs text-gris">PDF, Word (.docx) ou texte, 4 Mo maximum par fichier</span>
+          <input
+            type="file" multiple accept=".pdf,.docx,.txt,.md" className="sr-only"
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = "";
+              const bad = files.find((f) => !EXT.test(f.name) || f.size > MAX_FILE);
+              if (bad) setError(`« ${bad.name} » n'est pas accepté : PDF, Word ou texte de 4 Mo maximum.`);
+              const ok = files.filter((f) => EXT.test(f.name) && f.size <= MAX_FILE);
+              if (ok.length) onChange([...items, ...ok.map((file) => ({ kind: "file" as const, file }))]);
+            }}
+          />
+        </label>
+      )}
+
+      {tab === "url" && (
+        <div className="flex gap-2">
+          <input className="input flex-1" type="url" placeholder="https://www.votre-site.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+          <button
+            type="button" className="rounded-xl border border-ligne px-4 hover:border-brand"
+            onClick={() => {
+              const u = url.trim();
+              if (!/^https?:\/\/[^\s.]+\.[^\s]+$/.test(u)) return setError("Lien invalide : il doit commencer par https://");
+              add({ kind: "url", url: u }); setUrl("");
+            }}
+          >
+            Ajouter
+          </button>
+        </div>
+      )}
+
+      {tab === "text" && (
+        <div className="grid gap-2">
+          <input className="input" placeholder="Titre (ex. Nos tarifs)" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+          <textarea className="input min-h-32" placeholder="Collez ou écrivez les informations que l'agent doit connaître" value={content} onChange={(e) => setContent(e.target.value)} />
+          <button
+            type="button" className="justify-self-end rounded-xl border border-ligne px-4 py-2 hover:border-brand"
+            onClick={() => {
+              if (title.trim().length < 2) return setError("Donnez un titre.");
+              if (content.trim().length < 10) return setError("Le texte est trop court.");
+              add({ kind: "text", title: title.trim(), content: content.trim() }); setTitle(""); setContent("");
+            }}
+          >
+            Ajouter ce texte
+          </button>
+        </div>
+      )}
+
+      {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+
+      {items.length > 0 && (
+        <ul className="grid gap-2">
+          {items.map((it, i) => (
+            <li key={i} className="flex items-center justify-between gap-3 rounded-xl border border-ligne px-3 py-2 text-sm">
+              <span className="shrink-0 text-gris">{it.kind === "file" ? "Document" : it.kind === "url" ? "Site web" : "Texte"}</span>
+              <span className="min-w-0 flex-1 truncate text-noir">{describe(it)}</span>
+              <button type="button" className="text-gris hover:text-noir" aria-label="Retirer" onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

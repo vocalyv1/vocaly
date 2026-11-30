@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { saveOnboarding } from "../actions";
+import { addKnowledge } from "@/app/app/agent/connaissances/actions";
+import { clearPendingKnowledge, describe, loadPendingKnowledge, toFormData } from "@/lib/onboarding/pendingKnowledge";
 
 // Après le quiz (et l'inscription si besoin) : enregistre l'entreprise et l'agent, puis ouvre l'espace client.
 export default function SaveOnboardingPage() {
@@ -18,10 +20,24 @@ export default function SaveOnboardingPage() {
     try {
       payload = JSON.parse(localStorage.getItem("vocaly-onboarding") ?? "null");
     } catch {}
-    saveOnboarding(payload).then((res) => {
+    saveOnboarding(payload).then(async (res) => {
       if (res.ok) {
         try { localStorage.removeItem("vocaly-onboarding"); } catch {}
-        router.replace("/onboarding/connaissances");
+        // Documents, site web et textes ajoutés pendant la création : envoyés un par un, maintenant que l'agent existe.
+        const items = await loadPendingKnowledge();
+        if (!items.length) return router.replace("/onboarding/connaissances");
+        const failed: string[] = [];
+        for (const [i, item] of items.entries()) {
+          setMessage(`Ajout des connaissances de votre agent (${i + 1} sur ${items.length})…`);
+          const r = await addKnowledge({}, toFormData(item)).catch(() => ({ ok: false, message: "Erreur réseau." }));
+          if (r.ok === false) failed.push(`${describe(item)} : ${r.message ?? "échec"}`);
+        }
+        await clearPendingKnowledge();
+        if (failed.length) {
+          try { sessionStorage.setItem("vocaly-knowledge-failed", JSON.stringify(failed)); } catch {}
+          return router.replace("/onboarding/connaissances");
+        }
+        router.replace("/app/agent?bienvenue=1#tester");
       } else if (res.reason === "auth") {
         router.replace("/inscription?next=/onboarding/enregistrer");
       } else if (res.reason === "invalid") {

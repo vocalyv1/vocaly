@@ -88,6 +88,20 @@ h1, h2 {
 .lift { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s; }
 .lift:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.18); }
 
+/* Questionnaire : le choix survolé s'avance, les autres s'estompent. */
+.quiz-options > button {
+  position: relative;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s, box-shadow 0.28s, border-color 0.2s, background-color 0.2s;
+}
+@media (hover: hover) {
+  .quiz-options:has(> button:hover) > button:not(:hover) { opacity: 0.4; transform: scale(0.97); filter: saturate(0.6); }
+  .quiz-options > button:hover {
+    z-index: 1; transform: scale(1.04); border-color: var(--color-brand);
+    background-color: var(--color-surface); box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.28);
+  }
+}
+.quiz-options > button:focus-visible { z-index: 1; transform: scale(1.04); }
+
 /* Bascule de thème : révélation circulaire (View Transitions). */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { z-index: 2; }
@@ -95,6 +109,7 @@ h1, h2 {
 @media (prefers-reduced-motion: reduce) {
   .page-in > * > *, .rise, .bar-grow, .pulse-dot { animation: none !important; }
   .lift:hover { transform: none; }
+  .quiz-options > button, .quiz-options > button:hover, .quiz-options:has(> button:hover) > button:not(:hover) { transform: none !important; }
 }
 
 /* Saisie du code de vérification (inscription, mot de passe oublié) */

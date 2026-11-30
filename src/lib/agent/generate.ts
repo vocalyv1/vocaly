@@ -31,6 +31,7 @@ const SECTOR_LABEL: Record<string, string> = {
   immobilier: "agence immobilière",
   beaute: "salon de beauté et de bien-être",
   garage: "garage et service de dépannage",
+  banque: "établissement bancaire, financier ou de microfinance",
   commerce: "commerce",
   services: "entreprise de services",
   autre: "entreprise",
@@ -48,18 +49,6 @@ const REASON_TAGS: Record<string, Tag> = {
   personne: { name: "Demande de contact", description: "Veut parler à une personne précise" },
 };
 
-const SECTOR_FAQ: Record<string, string[]> = {
-  sante: ["Quels spécialistes consultent et quels jours ?", "Faut-il prendre rendez-vous ?", "Acceptez-vous les assurances ?", "Que faire en cas d'urgence ?"],
-  education: ["Quels sont les frais de scolarité ?", "Quels documents faut-il pour l'inscription ?", "Quand commencent les cours ?", "Proposez-vous un transport scolaire ?"],
-  hotellerie: ["Avez-vous des chambres disponibles ?", "Quels sont vos tarifs par nuit ?", "Le petit-déjeuner est-il inclus ?", "Proposez-vous un transfert aéroport ?"],
-  transport: ["Quels sont les horaires de départ ?", "Combien coûte un billet ?", "Comment réserver une place ?", "Quels bagages sont autorisés ?"],
-  immobilier: ["Quels biens sont disponibles ?", "Quel est le loyer ou le prix ?", "Peut-on organiser une visite ?", "Quels documents faut-il pour louer ?"],
-  beaute: ["Quels soins proposez-vous ?", "Combien coûte une prestation ?", "Faut-il prendre rendez-vous ?", "Vendez-vous des produits ?"],
-  garage: ["Quels services proposez-vous ?", "Combien coûte un diagnostic ?", "Faites-vous du dépannage ?", "En combien de temps la réparation est-elle faite ?"],
-  commerce: ["Avez-vous ce produit en stock ?", "Quels sont vos prix ?", "Livrez-vous ?", "Quels moyens de paiement acceptez-vous ?"],
-  services: ["Quels services proposez-vous ?", "Comment se passe un premier rendez-vous ?", "Quels sont vos tarifs ?", "Intervenez-vous hors de la ville ?"],
-  autre: ["Que proposez-vous ?", "Quels sont vos tarifs ?", "Comment vous contacter ?"],
-};
 
 const TONE_TEXT: Record<QuizAnswers["tone"], string> = {
   formal: "Vouvoie toujours l'appelant, reste très poli et formel.",
@@ -82,7 +71,8 @@ const TRANSFER_TEXT: Record<QuizAnswers["transfer"], string> = {
 };
 
 export function generateAgent(a: QuizAnswers): AgentDraft {
-  const sectorLabel = SECTOR_LABEL[a.sector] ?? SECTOR_LABEL.autre;
+  const other = a.sector === "autre" ? a.sectorOther?.trim() : "";
+  const sectorLabel = other || (SECTOR_LABEL[a.sector] ?? SECTOR_LABEL.autre);
   const needsCalendar = a.goal === "book" || a.callReasons.includes("rdv") || a.callReasons.includes("reservation");
   const agentName = BRAND.agentName;
 
@@ -112,7 +102,8 @@ export function generateAgent(a: QuizAnswers): AgentDraft {
     maxCallSeconds: a.callsPerDay === "gt100" ? 240 : 360,
     transferRules: a.transfer === "never" ? [] : [{ when: TRANSFER_TEXT[a.transfer], phone: "", label: "Accueil" }],
     tags,
-    faq: (SECTOR_FAQ[a.sector] ?? SECTOR_FAQ.autre).map((q) => ({ q, a: "" })),
+    // Les connaissances (documents, site web, textes) sont ajoutées par l'utilisateur, pas devinées.
+    faq: [],
     calendarEnabled: needsCalendar,
   };
 }
