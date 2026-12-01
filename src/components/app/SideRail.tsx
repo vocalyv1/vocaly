@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { getVolume, play, setVolume } from "./sound";
+import { LogoutButton } from "./LogoutButton";
 
 const I = {
   test: <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v3" />,
@@ -79,7 +80,7 @@ export function SideRail() {
       </Tip>
       <Tip label="Paramètres"><Link href="/app/parametres" className={btn} aria-label="Paramètres" onClick={() => play("tick")}><Icon d={I.gear} /></Link></Tip>
       <Tip label="Se déconnecter">
-        <form action="/auth/deconnexion" method="post"><button className={btn} aria-label="Se déconnecter"><Icon d={I.out} /></button></form>
+        <LogoutButton className={btn}><Icon d={I.out} /></LogoutButton>
       </Tip>
     </aside>
   );

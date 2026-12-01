@@ -12,6 +12,7 @@ import {
   AgentHoursForm, DeleteAccountForm, EmailForm, NotificationsForm, PasswordForm, PrivacyForm, ProfileForm, TeamPanel, ThemeChoice, TransfersForm,
 } from "./Forms";
 import { SettingsTabs } from "./SettingsTabs";
+import { LogoutButton } from "@/components/app/LogoutButton";
 
 const TABS = [
   ["entreprise", "Entreprise"],
@@ -210,7 +211,7 @@ async function Section({ tab, ws, settings, readOnly }: { tab: Tab; ws: Awaited<
         <p className="mt-1 text-xs text-gris">L&apos;espace client et l&apos;agent fonctionnent en français.</p>
       </Card>
       <Card>
-        <form action="/auth/deconnexion" method="post"><button className="text-sm font-semibold underline">Se déconnecter</button></form>
+        <LogoutButton className="text-sm font-semibold underline" />
       </Card>
     </div>
   );

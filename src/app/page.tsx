@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/Logo";
 import { LandingThemeButton } from "@/components/LandingThemeButton";
 import { CallDemo } from "@/components/CallDemo";
+import { LandingVoices } from "@/components/LandingVoices";
 import { HeroStart } from "@/components/HeroStart";
 import { LandingTracker } from "@/components/LandingTracker";
 import { LandingSounds } from "@/components/LandingSounds";
@@ -62,7 +63,7 @@ export default async function Home() {
     <a href="#top" aria-label="Vocaly, accueil"><Logo className="logo" /></a>
     <nav aria-label="Navigation principale">
       <a href="#comment">Comment ça marche</a>
-      <a href="#demo">Démo</a>
+      <a href="#demo">Les voix</a>
       <a href="#tarifs">Tarifs</a>
       <a href="#faq">Questions</a>
     </nav>
@@ -117,12 +118,20 @@ export default async function Home() {
     <p className="example wrap">Exemple d’appel. Voxa est notre agent de démonstration : vous donnez le prénom de votre choix au vôtre.</p>
   </section>
 
-  {/* PARTENAIRE : MTI Congo (demande de Thierry du 29/11/2026) */}
-  <section className="partner-band" aria-label="Partenaire">
-    <div className="wrap partner">
-      <span className="partner-label">En partenariat avec</span>
-      <span className="partner-logo"><img src="/partners/mti-congo.png" alt="MTI Congo" width={640} height={390} loading="lazy" /></span>
-      <span className="partner-text"><b>MTI Congo</b>, intégrateur de solutions informatiques pour les entreprises depuis 1993, à Brazzaville, Pointe-Noire et Kinshasa.</span>
+  {/* ILS NOUS ONT FAIT CONFIANCE : logos qui défilent en continu (demande de Thierry du 01/12/2026) */}
+  <section className="partner-band" aria-label="Ils nous ont fait confiance">
+    <p className="partner-label">Ils nous ont fait confiance</p>
+    <div className="logo-marquee">
+      <div className="logo-track">
+        {[0, 1].map((half) => (
+          <div className="logo-set" key={half} aria-hidden={half === 1}>
+            {Array.from({ length: 4 }).flatMap((_, k) => [
+              <img key={`m${k}`} src="/partners/mti-congo.png" alt={half === 0 && k === 0 ? "MTI Congo" : ""} width={640} height={390} loading="lazy" />,
+              <img key={`a${k}`} src="/partners/airtel.png" alt={half === 0 && k === 0 ? "Airtel" : ""} width={374} height={426} loading="lazy" />,
+            ])}
+          </div>
+        ))}
+      </div>
     </div>
   </section>
 
@@ -183,23 +192,23 @@ export default async function Home() {
     </div>
   </section>
 
-  {/* DÉMO VIDÉO */}
+  {/* LES AGENTS : chaque voix a un visage, le visiteur les fait défiler et les écoute */}
   <section className="demo" id="demo">
     <div className="wrap">
       <div>
-        <span className="eyebrow">Démo · 1 min 10</span>
-        <h2 className="h2" style={{marginTop: "16px"}}>Voyez Voxa décrocher à la place d’un chef d’entreprise.</h2>
+        <span className="eyebrow">6 voix · 6 visages</span>
+        <h2 className="h2" style={{marginTop: "16px"}}>Choisissez qui décroche pour vous.</h2>
         <ul>
-          <li><b>0:00</b><span>Un client appelle, personne ne décroche.</span></li>
-          <li><b>0:20</b><span>Vous configurez votre agent en quelques questions.</span></li>
-          <li><b>0:30</b><span>Voxa répond avec vos horaires, vos prix, vos services.</span></li>
-          <li><b>0:40</b><span>Le résumé de l’appel arrive : qui, pourquoi, quoi faire.</span></li>
+          <li><b>1</b><span>Faites défiler les agents et écoutez leur voix.</span></li>
+          <li><b>2</b><span>Choisissez celle qui ressemble à votre entreprise.</span></li>
+          <li><b>3</b><span>Donnez-lui le prénom de votre choix.</span></li>
+          <li><b>4</b><span>Il répond avec vos horaires, vos prix, vos services.</span></li>
         </ul>
         <div className="hero-ctas">
           <Link className="btn btn-primary" href="/onboarding">Créer mon agent</Link>
         </div>
       </div>
-      <video src="/vocaly-presentation.mp4" poster="/video-poster.jpg" controls playsInline preload="none" aria-label="Vidéo de présentation de Vocaly"></video>
+      <div className="demo-voices"><LandingVoices /></div>
     </div>
   </section>
 

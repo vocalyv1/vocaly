@@ -172,7 +172,7 @@ html:has(.lp) { scroll-behavior: smooth; }
 
 
 .lp .demo { background: var(--pearl); }
-.lp .demo .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: clamp(32px, 6vw, 80px); align-items: center; }
+.lp .demo .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: clamp(32px, 6vw, 80px); align-items: center; }
 .lp .demo video { width: 100%; max-width: 360px; aspect-ratio: 9 / 16; border-radius: 22px; background: #0B0C10; display: block; justify-self: center; }
 .lp .demo ul { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
 .lp .demo li { display: flex; gap: 12px; align-items: baseline; }
@@ -516,3 +516,18 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp .price-card form .btn { margin-top: 0; cursor: pointer; font-family: inherit; }
 .lp .price-card .btn:disabled { opacity: .6; cursor: progress; transform: none; }
 .lp .price-flag.current { background: var(--fg); color: var(--bg); }
+
+/* Voix de la landing (carrousel partagé avec l'espace client). */
+.lp .demo-voices { width: 100%; min-width: 0; }
+.lp .demo li b { min-width: 24px; }
+
+/* Logos « Ils nous ont fait confiance » : défilement continu, bords en fondu, pause au survol. */
+.lp .partner-band .partner-label { display: block; text-align: center; margin: 0 0 18px; }
+.lp .logo-marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.lp .logo-track { display: flex; width: max-content; animation: logo-scroll 28s linear infinite; }
+.lp .logo-marquee:hover .logo-track { animation-play-state: paused; }
+.lp .logo-set { display: flex; align-items: center; gap: clamp(48px, 8vw, 110px); padding-right: clamp(48px, 8vw, 110px); }
+.lp .logo-set img { height: 56px; width: auto; display: block; filter: grayscale(1) opacity(.65); transition: filter .3s; }
+.lp .logo-set img:hover { filter: none; }
+@keyframes logo-scroll { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .lp .logo-track { animation: none; } }

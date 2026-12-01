@@ -6,7 +6,7 @@ import { play as sfx } from "@/components/app/sound";
 
 // Choix de la voix : un agent à la fois, avec son visage, et des flèches pour passer au suivant.
 // Le nom géant en fond, la carte centrale nette et les voisines floutées donnent une identité à chaque voix.
-export function VoiceCarousel({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+export function VoiceCarousel({ value, onChange, showcase = false }: { value: string; onChange: (id: string) => void; showcase?: boolean }) {
   const start = Math.max(0, VOICES.findIndex((v) => v.id === value));
   const [i, setI] = useState(start);
   const [playing, setPlaying] = useState(false);
@@ -55,7 +55,7 @@ export function VoiceCarousel({ value, onChange }: { value: string; onChange: (i
         ))}
         <div key={v.id} className="vc-main relative z-10 h-56 w-56 overflow-hidden rounded-3xl shadow-[0_24px_60px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/5 sm:h-64 sm:w-64">
           <Portrait voice={v} />
-          <span className="absolute left-3 top-3 rounded-full bg-traite px-2.5 py-0.5 text-[11px] font-semibold text-white">Sélectionnée</span>
+          {!showcase && <span className="absolute left-3 top-3 rounded-full bg-traite px-2.5 py-0.5 text-[11px] font-semibold text-white">Sélectionnée</span>}
         </div>
       </div>
 
