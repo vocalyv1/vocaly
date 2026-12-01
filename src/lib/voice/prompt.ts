@@ -1,4 +1,5 @@
 import type { Agent, Business } from "@/lib/workspace";
+import { readSettings } from "@/lib/settings";
 
 const TONE_TEXT: Record<string, string> = {
   warm: "chaleureux, souriant et bienveillant",
@@ -60,7 +61,12 @@ export function buildSystemPrompt(business: Business, agent: Agent, faq: FaqItem
   if (agent.unhappy_behavior?.trim()) lines.push("- Si l'appelant est mécontent : " + agent.unhappy_behavior.trim());
   if (agent.transfer_rules.length) {
     lines.push("\n# Transferts possibles");
-    for (const r of agent.transfer_rules) lines.push(`- ${r.label || "Collaborateur"} : ${r.when || "sur demande de l'appelant"}`);
+    for (const r of agent.transfer_rules) lines.push(`- ${r.label || "Collaborateur"} : ${r.when || "sur demande de l'appelant"}${r.hours ? ` (joignable ${r.hours} ; en dehors, prends un message)` : ""}`);
+  }
+  const closed = readSettings(business.settings).agentHours.closedMessage.trim();
+  if (closed) {
+    lines.push("\n# Quand l'entreprise est fermée");
+    lines.push(`Si l'appelant demande si l'entreprise est ouverte ou veut venir alors qu'elle est fermée (voir les horaires), dis-lui : « ${closed} »`);
   }
   return lines.join("\n");
 }

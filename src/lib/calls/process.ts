@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient, logError } from "@/lib/supabase/admin";
 import { anthropicConfigured, generateReport } from "./report";
 import { emailConfigured, sendCallEmail } from "./email";
+import { readSettings } from "@/lib/settings";
 
 type Turn = { role: string; message: string | null; time_in_call_secs?: number };
 
@@ -26,7 +27,7 @@ export async function processCall(callId: string, siteUrl: string) {
     .eq("id", callId)
     .single();
   if (!call || call.report_status === "ready") return;
-  const { data: business } = await db.from("businesses").select("id, name, email, timezone").eq("id", call.business_id).single();
+  const { data: business } = await db.from("businesses").select("*").eq("id", call.business_id).single();
   const { data: agent } = await db.from("agents").select("name").eq("id", call.agent_id).single();
   if (!business || !agent) return;
 
@@ -61,7 +62,11 @@ export async function processCall(callId: string, siteUrl: string) {
     }
 
     // E-mail : seulement pour les vrais appels, une seule fois.
-    if (call.channel === "phone" && !call.notified_at && business.email && emailConfigured()) {
+    // Préférences (Paramètres > Notifications) : résumé désactivé, ou seulement les appels qui demandent une action.
+    const notif = readSettings(business.settings).notifications;
+    const needsAction = report.outcome !== "resolved" || (report.next_action && report.next_action !== "Aucune");
+    const wanted = notif.callEmail && (!notif.onlyFollowUp || needsAction);
+    if (wanted && call.channel === "phone" && !call.notified_at && business.email && emailConfigured()) {
       try {
         const when = call.started_at
           ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: business.timezone }).format(new Date(call.started_at))

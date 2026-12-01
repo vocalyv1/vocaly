@@ -10,11 +10,12 @@ const opt = (n: number) => z.string().trim().max(n).optional().default("");
 const BusinessIn = z.object({
   name: z.string().trim().min(2, "Nom de l'entreprise trop court.").max(120),
   description: opt(1000), address: opt(300), phone: opt(30), email: z.union([z.literal(""), z.email("E-mail invalide.")]).default(""),
-  website_url: opt(300), hours: opt(500), closed_days: opt(200), full_name: opt(120),
+  website_url: opt(300), hours: opt(500), closed_days: opt(200), city: opt(80), full_name: opt(120),
 });
 
 export async function saveAccount(_: { ok?: boolean; message?: string }, form: FormData) {
-  const { supabase, business, agent, user } = await getWorkspace();
+  const { supabase, business, agent, user, role } = await getWorkspace();
+  if (role === "viewer") return { ok: false, message: "Votre rôle (lecture seule) ne permet pas de modifier les paramètres." };
   const p = BusinessIn.safeParse(Object.fromEntries(form.entries()));
   if (!p.success) return { ok: false, message: p.error.issues[0].message };
   const { full_name, ...b } = p.data;
@@ -22,7 +23,7 @@ export async function saveAccount(_: { ok?: boolean; message?: string }, form: F
   const { data: updated, error } = await supabase
     .from("businesses").update({ ...clean, updated_at: new Date().toISOString() }).eq("id", business.id).select("*").single();
   if (error || !updated) return { ok: false, message: "Enregistrement impossible." };
-  await supabase.from("profiles").upsert({ id: user.id, full_name: full_name || null });
+  if (form.has("full_name")) await supabase.from("profiles").upsert({ id: user.id, full_name: full_name || null });
   revalidatePath("/app", "layout");
   // Les infos de l'entreprise font partie du prompt : on met l'agent de test à jour.
   if (agent && elevenLabsConfigured()) await syncDraft(supabase, updated as Business, agent);

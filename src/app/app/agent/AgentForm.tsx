@@ -97,7 +97,7 @@ export function AgentForm({ initial }: { initial: AgentSettings }) {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-medium">Transferts d&apos;appel</h2>
           {s.transfer_rules.length < 5 && (
-            <Button type="button" variant="ghost" onClick={() => set("transfer_rules", [...s.transfer_rules, { label: "", phone: "", when: "" }])}>+ Ajouter</Button>
+            <Button type="button" variant="ghost" onClick={() => set("transfer_rules", [...s.transfer_rules, { label: "", phone: "", when: "", hours: "" }])}>+ Ajouter</Button>
           )}
         </div>
         {s.transfer_rules.length === 0 && <p className="text-sm text-gris">Aucun transfert. L&apos;agent prendra un message quand un humain est demandé.</p>}

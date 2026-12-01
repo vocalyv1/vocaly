@@ -49,6 +49,7 @@ export const AgentSettingsSchema = z.object({
         label: z.string().trim().max(60),
         phone: z.string().trim().regex(/^\+?[0-9 ]{6,20}$/, "Numéro de transfert invalide (format +242…)."),
         when: z.string().trim().max(300),
+        hours: z.string().trim().max(120).optional().default(""),
       }),
     )
     .max(5),

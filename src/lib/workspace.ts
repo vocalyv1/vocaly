@@ -6,12 +6,12 @@ import { createClient } from "@/lib/supabase/server";
 export type Business = {
   id: string; name: string; sector: string; city: string | null; description: string | null; address: string | null;
   phone: string | null; email: string | null; hours: string | null; closed_days: string | null; timezone: string;
-  website_url: string | null; owner_id: string;
+  website_url: string | null; owner_id: string; settings?: unknown;
 };
 
 export type Agent = {
   id: string; business_id: string; name: string; voice_id: string; role: string; instructions: string; greeting: string;
-  speaks_first: boolean; max_call_seconds: number; transfer_rules: { label: string; phone: string; when: string }[];
+  speaks_first: boolean; max_call_seconds: number; transfer_rules: { label: string; phone: string; when: string; hours?: string }[];
   tags: { name: string; description: string }[]; tone: string; language: string; missions: string | null; forbidden: string | null;
   unknown_behavior: string; unhappy_behavior: string | null; enabled: boolean; provider_agent_id: string | null;
   provider_test_agent_id: string | null; draft_synced_at: string | null; published_version: number; published_at: string | null;

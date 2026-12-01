@@ -25,7 +25,7 @@ export function buildConversationConfig(business: Business, agent: Agent, faq: F
     .filter((r) => r.phone)
     .map((r) => ({
       transferDestination: { type: "phone" as const, phoneNumber: r.phone.replace(/\s/g, "") },
-      condition: r.when || `L'appelant demande ${r.label || "un collaborateur"}`,
+      condition: (r.when || `L'appelant demande ${r.label || "un collaborateur"}`) + (r.hours ? ` (uniquement ${r.hours} ; en dehors, prends un message)` : ""),
     }));
   const tools: Record<string, unknown> = {
     endCall: { type: "system", name: "end_call", params: { systemToolType: "end_call" } },
@@ -109,6 +109,9 @@ export async function createUrlDoc(name: string, url: string) {
 }
 export async function createFileDoc(name: string, file: Blob, filename: string) {
   return (await el().conversationalAi.knowledgeBase.documents.createFromFile({ name, file: new File([file], filename) })).id;
+}
+export async function deleteProviderAgent(id: string) {
+  await el().conversationalAi.agents.delete(id);
 }
 export async function deleteDoc(id: string) {
   await el().conversationalAi.knowledgeBase.documents.delete(id, { force: true });

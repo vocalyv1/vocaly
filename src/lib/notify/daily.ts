@@ -4,9 +4,10 @@ import { emailConfigured } from "@/lib/calls/email";
 import { TOPUP, formatFcfa, PLANS, isPlan } from "@/lib/billing/plans";
 import { dayLabel } from "@/lib/billing/insights";
 import { sendMail } from "./mail";
+import { readSettings } from "@/lib/settings";
 
 type Db = ReturnType<typeof createAdminClient>;
-type Biz = { id: string; name: string; email: string | null; timezone: string };
+type Biz = { id: string; name: string; email: string | null; timezone: string; settings?: unknown };
 
 // Réserve l'envoi (contrainte unique) avant d'envoyer : un même e-mail ne part jamais deux fois.
 async function once(db: Db, businessId: string, kind: string, ref: string, send: () => Promise<void>) {
@@ -24,13 +25,26 @@ async function once(db: Db, businessId: string, kind: string, ref: string, send:
 
 // Tâche quotidienne : rappels de renouvellement, alertes de minutes, récapitulatif du lundi.
 export async function runDaily(site: string) {
-  const report = { renewals: 0, usage: 0, weekly: 0, skipped: "" };
-  if (!emailConfigured()) { report.skipped = "E-mail non configuré (RESEND_API_KEY / RESEND_FROM)"; return report; }
+  const report = { renewals: 0, usage: 0, weekly: 0, purged: 0, skipped: "" };
   const db = createAdminClient();
-  const { data: subs } = await db.from("subscriptions").select("*");
-  const { data: bizRows } = await db.from("businesses").select("id, name, email, timezone");
+  const { data: bizRows } = await db.from("businesses").select("*");
   const biz = new Map((bizRows ?? []).map((b) => [b.id, b as Biz]));
   const now = Date.now();
+
+  // Conservation des données (Paramètres > Confidentialité) : transcriptions et enregistrements effacés après le délai choisi.
+  for (const b of biz.values()) {
+    const days = readSettings(b.settings).privacy.retentionDays;
+    if (!days) continue;
+    const before = new Date(now - days * 864e5).toISOString();
+    const { error } = await db.from("calls")
+      .update({ transcript: null, transcript_json: null, recording_url: null })
+      .eq("business_id", b.id).lt("created_at", before).not("transcript", "is", null);
+    if (error) await logError("retention", "Effacement des transcriptions impossible", { error: error.message }, b.id);
+    else report.purged++;
+  }
+
+  if (!emailConfigured()) { report.skipped = "E-mail non configuré (RESEND_API_KEY / RESEND_FROM)"; return report; }
+  const { data: subs } = await db.from("subscriptions").select("*");
 
   for (const s of subs ?? []) {
     const b = biz.get(s.business_id);
@@ -44,7 +58,8 @@ export async function runDaily(site: string) {
 
     // Renouvellement : 7 jours, 3 jours, la veille ou le jour même, puis le lendemain de l'expiration.
     const step = left <= -1 && left >= -2 ? "expired" : left <= 1 && left >= 0 ? "0" : left === 3 ? "3" : left === 7 ? "7" : null;
-    if (step) {
+    const prefs = readSettings(b.settings).notifications;
+    if (step && prefs.renewal) {
       const sent = await once(db, b.id, `renewal_${step}`, s.paid_until, () =>
         sendMail(b.email!, step === "expired" ? `Votre offre Vocaly a expiré` : `Votre offre Vocaly se termine le ${end}`, {
           title: step === "expired" ? "Votre offre a expiré" : `Votre offre se termine le ${end}`,
@@ -60,7 +75,7 @@ export async function runDaily(site: string) {
     if (s.status === "active" && new Date(s.paid_until).getTime() > now && s.minutes_included && (s.extra_seconds ?? 0) === 0) {
       const pct = Math.round(((s.seconds_used ?? 0) / (s.minutes_included * 60)) * 100);
       const level = pct >= 100 ? "100" : pct >= 80 ? "80" : null;
-      if (level) {
+      if (level && prefs.usage) {
         const sent = await once(db, b.id, `usage_${level}`, s.usage_period_start ?? s.paid_until, () =>
           sendMail(b.email!, level === "100" ? "Vous avez utilisé toutes vos minutes" : `Vous avez utilisé ${pct} % de vos minutes`, {
             title: level === "100" ? "Toutes les minutes du mois sont utilisées" : `${pct} % de vos minutes sont utilisées`,
@@ -86,7 +101,7 @@ export async function runDaily(site: string) {
     const week = new Date().toISOString().slice(0, 10);
     for (const [id, list] of byBiz) {
       const b = biz.get(id);
-      if (!b?.email || !list.length) continue;
+      if (!b?.email || !list.length || !readSettings(b.settings).notifications.weekly) continue;
       const rdv = list.filter((c) => c.has_appointment_request).length;
       const leads = list.filter((c) => c.is_lead).length;
       const todo = list.filter((c) => c.status !== "resolved" && !c.follow_up_done_at && c.next_action && c.next_action !== "Aucune").length;

@@ -68,7 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <span className="ml-auto md:hidden" />
           <MobileThemeButton />
-          <Link href="/app/compte" title={user.email ?? ""} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold">
+          <Link href="/app/parametres?onglet=compte" title={user.email ?? ""} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold">
             {initials(user.user_metadata?.full_name || user.email || "V")}
           </Link>
         </div>

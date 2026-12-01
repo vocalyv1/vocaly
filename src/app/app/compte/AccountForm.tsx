@@ -6,20 +6,20 @@ import { saveAccount } from "./actions";
 
 type Init = Record<string, string>;
 
-export function AccountForm({ init }: { init: Init }) {
+export function AccountForm({ init, withProfile = true }: { init: Init; withProfile?: boolean }) {
   const [state, action, pending] = useActionState<{ ok?: boolean; message?: string }, FormData>(saveAccount, {});
   const f = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
     <Field label={label} hint={hint}><input name={name} defaultValue={init[name] ?? ""} className="input" {...props} /></Field>
   );
   return (
     <form action={action} className="space-y-4">
-      {f("full_name", "Votre nom")}
-      <hr className="border-ligne" />
+      {withProfile && <>{f("full_name", "Votre nom")}<hr className="border-ligne" /></>}
       {f("name", "Nom de l'entreprise")}
       <Field label="Activité" hint="Ce que fait l'entreprise, en quelques phrases. L'agent s'en sert pour se présenter.">
         <textarea name="description" defaultValue={init.description ?? ""} className="input min-h-24" />
       </Field>
       <div className="grid gap-4 md:grid-cols-2">
+        {f("city", "Ville")}
         {f("address", "Adresse")}
         {f("phone", "Téléphone de l'entreprise", { placeholder: "+242 ..." })}
         {f("email", "E-mail de réception des résumés", { type: "email" }, "Chaque appel y est résumé.")}
