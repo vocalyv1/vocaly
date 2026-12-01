@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AgentDraft } from "@/lib/agent/generate";
-import { VOICES } from "@/lib/agent/voices";
+import { VoiceCarousel } from "@/components/VoiceCarousel";
 import { BRAND } from "@/lib/brand";
 import { describe, savePendingKnowledge, type PendingKnowledge } from "@/lib/onboarding/pendingKnowledge";
 
@@ -39,21 +39,10 @@ export default function AgentReviewPage() {
           <input className="input disabled:bg-perle disabled:text-gris" disabled={BRAND.lockAgentName} value={draft.name} onChange={(e) => set("name", e.target.value)} />
         </Field>
 
-        <Field label="Voix">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {VOICES.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => set("voiceId", v.id)}
-                className={`rounded-xl border px-3 py-2 text-left ${draft.voiceId === v.id ? "border-brand bg-perle" : "border-ligne"}`}
-              >
-                <div className="font-medium">{v.label}</div>
-                <div className="text-xs text-gris">{v.style}</div>
-              </button>
-            ))}
-          </div>
-        </Field>
+        <div className="grid gap-2">
+          <span className="text-sm font-medium text-noir">Voix et visage de l&apos;agent</span>
+          <VoiceCarousel value={draft.voiceId} onChange={(id) => set("voiceId", id)} />
+        </div>
 
         <Field label="Message d'accueil">
           <textarea className="input min-h-24" value={draft.greeting} onChange={(e) => set("greeting", e.target.value)} />

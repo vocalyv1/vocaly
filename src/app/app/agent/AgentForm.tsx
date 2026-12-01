@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { TONES, UNKNOWN_BEHAVIORS, type AgentSettings } from "@/lib/agent/schema";
-import { VOICES } from "@/lib/agent/voices";
+import { VoiceCarousel } from "@/components/VoiceCarousel";
 import { Button, Card, Field, Notice } from "@/components/app/ui";
 import { saveAgentSettings } from "./actions";
 
@@ -10,14 +10,7 @@ export function AgentForm({ initial }: { initial: AgentSettings }) {
   const [s, setS] = useState<AgentSettings>(initial);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
-  const audio = useRef<HTMLAudioElement | null>(null);
   const set = <K extends keyof AgentSettings>(k: K, v: AgentSettings[K]) => setS((p) => ({ ...p, [k]: v }));
-
-  function play(url: string) {
-    audio.current?.pause();
-    audio.current = new Audio(url);
-    audio.current.play().catch(() => {});
-  }
 
   return (
     <form
@@ -41,19 +34,7 @@ export function AgentForm({ initial }: { initial: AgentSettings }) {
           </Field>
         </div>
         <p className="mb-2 mt-5 text-sm font-semibold">Voix</p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {VOICES.map((v) => (
-            <div key={v.id} className={`flex items-center justify-between rounded-xl border p-3 ${s.voice_id === v.id ? "border-noir" : "border-ligne"}`}>
-              <button type="button" onClick={() => set("voice_id", v.id)} className="text-left">
-                <span className="block font-semibold">{v.label}</span>
-                <span className="text-xs text-gris">{v.style}</span>
-              </button>
-              <button type="button" onClick={() => play(v.previewUrl)} className="rounded-full border border-ligne px-3 py-1 text-xs hover:bg-perle" aria-label={`Écouter ${v.label}`}>
-                ▶ Écouter
-              </button>
-            </div>
-          ))}
-        </div>
+        <VoiceCarousel value={s.voice_id} onChange={(id) => set("voice_id", id)} />
       </Card>
 
       <Card>

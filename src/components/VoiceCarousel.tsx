@@ -49,7 +49,7 @@ export function VoiceCarousel({ value, onChange }: { value: string; onChange: (i
       <div className="relative mx-auto mt-8 flex h-56 items-center justify-center sm:h-64">
         {[-1, 1].map((d) => (
           <button key={d} type="button" onClick={() => go(d)} aria-label={`Voix ${d < 0 ? "précédente" : "suivante"} : ${at(i + d).label}`}
-            className={`vc-side absolute top-1/2 hidden h-40 w-40 -translate-y-1/2 overflow-hidden rounded-2xl sm:block ${d < 0 ? "left-[8%]" : "right-[8%]"}`}>
+            className={`vc-side absolute top-1/2 hidden h-40 w-40 overflow-hidden rounded-2xl sm:block ${d < 0 ? "left-[8%]" : "right-[8%]"}`}>
             <Portrait voice={at(i + d)} />
           </button>
         ))}
