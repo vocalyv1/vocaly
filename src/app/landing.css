@@ -527,7 +527,6 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp .logo-track { display: flex; width: max-content; animation: logo-scroll 28s linear infinite; }
 .lp .logo-marquee:hover .logo-track { animation-play-state: paused; }
 .lp .logo-set { display: flex; align-items: center; gap: clamp(48px, 8vw, 110px); padding-right: clamp(48px, 8vw, 110px); }
-.lp .logo-set img { height: 56px; width: auto; display: block; filter: grayscale(1) opacity(.65); transition: filter .3s; }
-.lp .logo-set img:hover { filter: none; }
+.lp .logo-set img { height: 56px; width: auto; display: block; }
 @keyframes logo-scroll { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .lp .logo-track { animation: none; } }
