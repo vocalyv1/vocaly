@@ -11,6 +11,7 @@ import { isActive, type Subscription } from "@/lib/billing/subscription";
 import {
   AgentHoursForm, DeleteAccountForm, EmailForm, NotificationsForm, PasswordForm, PrivacyForm, ProfileForm, TeamPanel, ThemeChoice, TransfersForm,
 } from "./Forms";
+import { SettingsTabs } from "./SettingsTabs";
 
 const TABS = [
   ["entreprise", "Entreprise"],
@@ -39,19 +40,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <PageHeader title="Paramètres" subtitle={business.name} />
-      <nav className="-mx-1 mb-6 flex gap-1 overflow-x-auto pb-1" aria-label="Sections des paramètres">
-        {TABS.map(([k, l]) => (
-          <Link key={k} href={`/app/parametres?onglet=${k}`} aria-current={tab === k ? "page" : undefined}
-            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${tab === k ? "bg-brand text-sur-brand" : "bg-surface text-gris hover:text-noir"}`}>
-            {l}
-          </Link>
-        ))}
-      </nav>
+      <SettingsTabs tabs={TABS} current={tab} />
       {readOnly && <div className="mb-4"><Notice>Vous êtes en lecture seule : vous voyez les paramètres sans pouvoir les modifier.</Notice></div>}
       {!migrated && ["horaires", "notifications", "confidentialite", "equipe"].includes(tab) && (
         <div className="mb-4"><Notice tone="error">Ces réglages seront enregistrables une fois la mise à jour de la base de données (0008) appliquée.</Notice></div>
       )}
-      <div className="max-w-3xl">{await Section({ tab, ws, settings, readOnly })}</div>
+      <div key={tab} className="tab-in max-w-3xl">{await Section({ tab, ws, settings, readOnly })}</div>
     </div>
   );
 }
