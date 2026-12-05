@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { getVolume, play, setVolume } from "./sound";
@@ -60,6 +61,7 @@ export function toggleTheme(e: React.MouseEvent, setDark: (d: boolean) => void) 
 
 // Rail d'outils flottant (raccourcis, thème, son, déconnexion).
 export function SideRail() {
+  const pathname = usePathname();
   const [dark, setDark] = useState(false);
   useEffect(() => {
     setDark(document.documentElement.dataset.theme === "dark");
@@ -78,7 +80,7 @@ export function SideRail() {
           <Icon d={dark ? I.sun : I.moon} />
         </button>
       </Tip>
-      <Tip label="Paramètres"><Link href="/app/parametres" className={btn} aria-label="Paramètres" onClick={() => play("tick")}><Icon d={I.gear} /></Link></Tip>
+      <Tip label="Paramètres"><Link href="/app/parametres" className={`${btn} ${pathname.startsWith("/app/parametres") ? "bg-sur-brand/15 text-sur-brand" : ""}`} aria-label="Paramètres" aria-current={pathname.startsWith("/app/parametres") ? "page" : undefined} onClick={() => play("tick")}><Icon d={I.gear} /></Link></Tip>
       <Tip label="Se déconnecter">
         <LogoutButton className={btn}><Icon d={I.out} /></LogoutButton>
       </Tip>

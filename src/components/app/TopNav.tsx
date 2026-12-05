@@ -8,14 +8,12 @@ import { play } from "./sound";
 export const NAV = [
   { href: "/app", label: "Vue d'ensemble" },
   { href: "/app/appels", label: "Appels" },
-  { href: "/app/contacts", label: "Contacts" },
   { href: "/app/rendez-vous", label: "Rendez-vous" },
   { href: "/app/rapports", label: "Rapports" },
   { href: "/app/agent", label: "Mon agent" },
   { href: "/app/agent/connaissances", label: "Connaissances" },
   { href: "/app/telephone", label: "Téléphone" },
   { href: "/app/abonnement", label: "Abonnement" },
-  { href: "/app/parametres", label: "Paramètres" },
 ];
 
 export function activeHref(pathname: string) {
@@ -39,7 +37,7 @@ export function TopNav({ badges = {} }: { badges?: Record<string, number> }) {
     if (el) {
       setPill({ left: el.offsetLeft, width: el.offsetWidth });
       el.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
+    } else setPill(null); // page hors du menu (ex. Paramètres, dans la barre noire)
   }, [active]);
 
   return (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Empty, PageHeader, formatDate } from "@/components/app/ui";
+import { Empty, formatDate } from "@/components/app/ui";
 import { QualifBadge } from "@/components/app/QualifBadge";
 import type { CallReport } from "@/lib/calls/report";
 
@@ -61,17 +61,17 @@ export function ContactsView({ rows, filter, q, tz }: { rows: Row[]; filter: Fil
 
   return (
     <div>
-      <PageHeader title="Contacts" subtitle="Chaque personne qui a appelé votre agent, qualifiée, avec son besoin." />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex flex-wrap gap-1 rounded-full bg-surface p-1 text-sm">
           {(Object.keys(FILTERS) as Filter[]).map((f) => (
-            <Link key={f} href={`/app/contacts?filtre=${f}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+            <Link key={f} href={`/app/appels?vue=contacts&filtre=${f}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
               className={`flex items-center gap-1.5 rounded-full px-4 py-2 transition-colors ${filter === f ? "bg-brand text-sur-brand" : "text-gris hover:text-noir"}`}>
               {FILTERS[f]} <span className={`rounded-full px-1.5 text-[11px] ${filter === f ? "bg-sur-brand/20" : "bg-perle text-noir"}`}>{count(f)}</span>
             </Link>
           ))}
         </div>
         <form className="w-full sm:w-72">
+          <input type="hidden" name="vue" value="contacts" />
           <input type="hidden" name="filtre" value={filter} />
           <input name="q" defaultValue={q} placeholder="Rechercher un nom, un numéro, un besoin" className="input w-full rounded-full" />
         </form>
