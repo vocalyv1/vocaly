@@ -8,6 +8,8 @@ import { play } from "./sound";
 export const NAV = [
   { href: "/app", label: "Vue d'ensemble" },
   { href: "/app/appels", label: "Appels" },
+  { href: "/app/contacts", label: "Contacts" },
+  { href: "/app/rendez-vous", label: "Rendez-vous" },
   { href: "/app/rapports", label: "Rapports" },
   { href: "/app/agent", label: "Mon agent" },
   { href: "/app/agent/connaissances", label: "Connaissances" },

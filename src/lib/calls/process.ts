@@ -43,15 +43,20 @@ export async function processCall(callId: string, siteUrl: string) {
   try {
     const { report, usage } = await generateReport({
       businessName: business.name, agentName: agent.name, transcript: call.transcript, durationSec: call.duration_seconds,
+      callDate: localDateTime(call.started_at, business.timezone),
     });
-    await db.from("calls").update({
+    const apptAt = report.appointment_requested ? toUtc(report.appointment_datetime, business.timezone) : null;
+    const fields = {
       report, report_status: "ready", report_error: null, status: report.outcome, summary: report.summary,
       request_type: report.request_type, urgency: report.urgency, is_lead: report.is_lead,
       has_appointment_request: report.appointment_requested,
       caller_name: report.caller_name === "Non communiqué" ? null : report.caller_name,
       caller_contact: report.caller_phone === "Non communiqué" ? null : report.caller_phone,
-      need: report.request_details, next_action: report.next_action,
-    }).eq("id", call.id);
+      need: report.request_details, next_action: report.next_action, appointment_at: apptAt,
+    };
+    const { error: upErr } = await db.from("calls").update({ ...fields, appointment_status: report.appointment_requested ? "to_confirm" : null }).eq("id", call.id);
+    // Migration 0009 pas encore appliquée : on enregistre le rapport sans le statut d'agenda.
+    if (upErr?.message.includes("appointment_status")) await db.from("calls").update(fields).eq("id", call.id);
     console.info("[report] tokens", usage.input_tokens, usage.output_tokens);
 
     // Questions restées sans réponse : proposées au gérant pour compléter les connaissances de l'agent.
@@ -84,4 +89,22 @@ export async function processCall(callId: string, siteUrl: string) {
     await db.from("calls").update({ report_status: "error", report_error: "L'analyse de l'appel a échoué", status: "unresolved" }).eq("id", call.id);
     await logError("report", "Rapport impossible", { callId: call.id, error: String(e) }, business.id);
   }
+}
+
+// « lundi 7 décembre 2026, 14:05 » dans le fuseau de l'entreprise, pour que le rapport calcule « demain », « lundi prochain »…
+function localDateTime(iso: string | null, tz = "Africa/Brazzaville") {
+  if (!iso) return undefined;
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: tz }).format(new Date(iso));
+}
+
+// « 2026-12-07T10:00 » (heure locale de l'entreprise) vers ISO UTC. Null si la date n'est pas précise ou invalide.
+function toUtc(local: string | undefined, tz = "Africa/Brazzaville") {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec((local ?? "").trim());
+  if (!m) return null;
+  const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+    .formatToParts(new Date(guess)).map((p) => [p.type, p.value]));
+  const asLocal = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  const d = new Date(guess - (asLocal - guess));
+  return isNaN(d.getTime()) ? null : d.toISOString();
 }

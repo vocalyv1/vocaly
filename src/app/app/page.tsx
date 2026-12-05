@@ -111,8 +111,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </div>
         {[
           { label: "Traités", value: count("resolved"), series: days.map((d) => d.resolved), green: true, href: "/app/appels?statut=resolved" },
-          { label: "Prospects", value: leads, series: days.map((d) => d.leads), href: "/app/appels" },
-          { label: "Demandes de RDV", value: rdv, series: days.map((d) => d.rdv), href: "/app/appels" },
+          { label: "Prospects", value: leads, series: days.map((d) => d.leads), href: "/app/contacts" },
+          { label: "Demandes de RDV", value: rdv, series: days.map((d) => d.rdv), href: "/app/rendez-vous" },
         ].map((k, i) => (
           <Link key={k.label} href={k.href} className="lift rise rounded-3xl bg-surface p-5" style={{ animationDelay: `${(i + 1) * 70}ms` }}>
             <p className="text-xs text-gris">{k.label}</p>

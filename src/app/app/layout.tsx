@@ -36,6 +36,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .from("calls").select("id", { count: "exact", head: true })
     .eq("business_id", business.id).eq("channel", "phone")
     .gte("created_at", new Date(Date.now() - 864e5).toISOString());
+  // Pastille sur « Rendez-vous » : demandes à valider (ignorée tant que la migration 0009 n'est pas appliquée).
+  const { count: toConfirm } = await supabase
+    .from("calls").select("id", { count: "exact", head: true })
+    .eq("business_id", business.id).eq("appointment_status", "to_confirm");
 
   // Abonnement et étapes de mise en service (tests, connaissances, offre, numéro, premier vrai appel).
   const [{ data: subRow }, tests, knowledge, realCalls] = await Promise.all([
@@ -64,7 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="hidden max-w-36 truncate border-l border-ligne pl-2.5 text-sm text-gris xl:block">{business.name}</span>
           </Link>
           <div className="order-last w-full min-w-0 md:order-none md:flex md:w-auto md:flex-1 md:justify-center">
-            <TopNav badges={count ? { "/app/appels": count } : {}} />
+            <TopNav badges={{ ...(count ? { "/app/appels": count } : {}), ...(toConfirm ? { "/app/rendez-vous": toConfirm } : {}) }} />
           </div>
           <span className="ml-auto md:hidden" />
           <MobileThemeButton />

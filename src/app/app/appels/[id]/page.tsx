@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CallReport } from "@/lib/calls/report";
+import { QualifBadge } from "@/components/app/QualifBadge";
 import { getWorkspace } from "@/lib/workspace";
 import { Card, Notice, StatusBadge, formatDate, formatDuration } from "@/components/app/ui";
 import { CallActions } from "./CallActions";
@@ -20,8 +21,12 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
         ["Nom", r.caller_name],
         ["Téléphone donné", r.caller_phone],
         ["E-mail", r.caller_email],
+        ...(r.caller_kind ? [["Profil", r.caller_kind === "entreprise" ? `Entreprise${r.caller_company && r.caller_company !== NC ? ` : ${r.caller_company}` : ""}` : r.caller_kind]] as [string, string][] : []),
+        ...(r.existing_customer ? [["Déjà client", r.existing_customer]] as [string, string][] : []),
+        ...(r.location ? [["Lieu", r.location]] as [string, string][] : []),
         ["Type de demande", r.request_type],
         ["Détails", r.request_details],
+        ...(r.budget ? [["Budget", r.budget], ["Délai", r.deadline]] as [string, string][] : []),
         ["Urgence", r.urgency],
         ["Rendez-vous", r.appointment_requested ? `Demandé : ${r.appointment_preference}. À confirmer par vous.` : "Non demandé"],
         ["Prospect", r.is_lead ? "Oui" : "Non"],
@@ -51,6 +56,26 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
             {c.report_status === "ready" && r ? (
               <>
                 <p className="mb-4">{r.summary}</p>
+                {r.qualification && (
+                  <p className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+                    <QualifBadge q={r.qualification} />
+                    <span className="text-gris">{r.qualification_reason}</span>
+                  </p>
+                )}
+                {r.need && r.need.length > 0 && (
+                  <div className="mb-4 rounded-2xl bg-perle p-4">
+                    <p className="mb-2 text-sm font-semibold">Fiche du besoin</p>
+                    <dl className="grid gap-1.5 text-sm">
+                      {r.need.map((n, i) => <div key={i} className="grid grid-cols-[35%_1fr] gap-3"><dt className="text-gris">{n.label}</dt><dd>{n.value}</dd></div>)}
+                    </dl>
+                  </div>
+                )}
+                {r.missing_info && r.missing_info.length > 0 && (
+                  <div className="mb-4 text-sm">
+                    <p className="font-semibold">À demander au rappel</p>
+                    <ul className="mt-1 list-disc pl-5 text-gris">{r.missing_info.map((m, i) => <li key={i}>{m}</li>)}</ul>
+                  </div>
+                )}
                 <dl className="divide-y divide-ligne text-sm">
                   {fields.map(([k, v]) => (
                     <div key={k} className="grid grid-cols-[40%_1fr] gap-3 py-2">
