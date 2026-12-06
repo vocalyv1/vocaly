@@ -122,6 +122,21 @@ export async function createFileDoc(name: string, file: Blob, filename: string) 
 export async function deleteProviderAgent(id: string) {
   await el().conversationalAi.agents.delete(id);
 }
+// Voix personnelle du client : clonage instantané à partir d'un enregistrement (1 à 2 minutes).
+export async function cloneVoice(name: string, audio: Blob, filename: string) {
+  const res = await el().voices.ivc.create({
+    name, files: [new File([audio], filename, { type: audio.type || "audio/webm" })],
+    removeBackgroundNoise: true, description: "Voix personnelle d'un client Vocaly", labels: { language: "fr" },
+  } as Parameters<ReturnType<typeof el>["voices"]["ivc"]["create"]>[0]);
+  return res.voiceId;
+}
+export async function speechSample(voiceId: string, text: string) {
+  const stream = await el().textToSpeech.convert(voiceId, { text, modelId: "eleven_multilingual_v2", outputFormat: "mp3_44100_64" });
+  return Buffer.from(await new Response(stream as ReadableStream<Uint8Array>).arrayBuffer());
+}
+export async function deleteVoice(id: string) {
+  await el().voices.delete(id);
+}
 export async function deleteDoc(id: string) {
   await el().conversationalAi.knowledgeBase.documents.delete(id, { force: true });
 }

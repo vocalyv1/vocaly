@@ -3,10 +3,11 @@
 import { useState, useTransition } from "react";
 import { TONES, UNKNOWN_BEHAVIORS, type AgentSettings } from "@/lib/agent/schema";
 import { VoiceCarousel } from "@/components/VoiceCarousel";
+import type { Voice } from "@/lib/agent/voices";
 import { Button, Card, Field, Notice } from "@/components/app/ui";
 import { saveAgentSettings } from "./actions";
 
-export function AgentForm({ initial }: { initial: AgentSettings }) {
+export function AgentForm({ initial, extraVoices = [] }: { initial: AgentSettings; extraVoices?: Voice[] }) {
   const [s, setS] = useState<AgentSettings>(initial);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
@@ -34,7 +35,7 @@ export function AgentForm({ initial }: { initial: AgentSettings }) {
           </Field>
         </div>
         <p className="mb-2 mt-5 text-sm font-semibold">Voix</p>
-        <VoiceCarousel value={s.voice_id} onChange={(id) => set("voice_id", id)} />
+        <VoiceCarousel value={s.voice_id} onChange={(id) => set("voice_id", id)} extra={extraVoices} />
       </Card>
 
       <Card>

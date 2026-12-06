@@ -108,3 +108,80 @@ export async function saveWebWidget(input: { enabled: boolean; domains: string }
   revalidatePath("/app/agent");
   return { ok: true, message: input.enabled ? "Enregistré. Collez le code sur votre site." : "Widget désactivé sur votre site.", key, domains };
 }
+
+// ---------- Votre propre voix (forfaits Essentiel et Pro) ----------
+const MAX_VOICE_SAMPLE = 4 * 1024 * 1024;
+const PREVIEW_TEXT = "Bonjour, merci de votre appel. Je suis l'assistant de l'entreprise : dites-moi ce dont vous avez besoin, je m'occupe de tout.";
+
+export async function createCustomVoice(form: FormData): Promise<ActionResult> {
+  const { supabase, business, role } = await getWorkspace();
+  const { canEdit, readSettings, SettingsSchema } = await import("@/lib/settings");
+  const { customVoiceEligible } = await import("@/lib/billing/features");
+  const { cloneVoice, deleteVoice, speechSample } = await import("@/lib/voice/elevenlabs");
+  if (!canEdit(role)) return { ok: false, message: "Votre rôle (lecture seule) ne permet pas de modifier la voix." };
+  if (form.get("consent") !== "on") return { ok: false, message: "Cochez la case de consentement pour continuer." };
+  const audio = form.get("audio");
+  if (!(audio instanceof File) || audio.size < 20_000) return { ok: false, message: "Enregistrement trop court : lisez le texte en entier (au moins 1 minute)." };
+  if (audio.size > MAX_VOICE_SAMPLE) return { ok: false, message: "Fichier trop lourd (4 Mo maximum)." };
+  if (!/^(audio|video)\//.test(audio.type || "audio/")) return { ok: false, message: "Envoyez un fichier audio (MP3, M4A, WAV…)." };
+  const { data: subRow } = await supabase.from("subscriptions").select("*").eq("business_id", business.id).maybeSingle();
+  if (!customVoiceEligible((subRow ?? null) as Subscription | null)) return { ok: false, message: "Votre propre voix est incluse à partir du forfait Essentiel." };
+  if (!elevenLabsConfigured()) return { ok: false, message: "Le service vocal n'est pas encore branché." };
+
+  const current = readSettings(business.settings);
+  let voiceId = "";
+  try {
+    voiceId = await cloneVoice(`Vocaly · ${business.name}`.slice(0, 60), audio, audio.name || "voix.webm");
+    // Extrait d'écoute, gardé dans le stockage pour le bouton « Écouter » du carrousel.
+    let previewPath = "";
+    try {
+      const mp3 = await speechSample(voiceId, PREVIEW_TEXT);
+      previewPath = `${business.id}/voix-${voiceId}.mp3`;
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const { error } = await createAdminClient().storage.from("knowledge").upload(previewPath, mp3, { contentType: "audio/mpeg", upsert: true });
+      if (error) previewPath = "";
+    } catch { previewPath = ""; }
+    const next = SettingsSchema.parse({ ...current, customVoice: { voiceId, createdAt: new Date().toISOString(), previewPath } });
+    const { error } = await supabase.from("businesses").update({ settings: next, updated_at: new Date().toISOString() }).eq("id", business.id);
+    if (error) throw new Error(error.message);
+  } catch (e) {
+    if (voiceId) await deleteVoice(voiceId).catch(() => {});
+    await logError("voice", "Clonage de la voix impossible", { error: String(e) }, business.id);
+    return { ok: false, message: providerErrorMessage(e) };
+  }
+  // L'ancienne voix personnelle est remplacée : l'agent passe sur la nouvelle (brouillon, à publier).
+  // On ne supprime l'ancienne chez ElevenLabs que si l'agent publié ne l'utilise plus (sinon les appels casseraient).
+  const old = current.customVoice.voiceId;
+  if (old && old !== voiceId) {
+    const { agent } = await getWorkspace();
+    if (agent?.voice_id === old) {
+      await supabase.from("agents").update({ voice_id: voiceId, updated_at: new Date().toISOString() }).eq("id", agent.id);
+      const { data: pub } = await supabase.from("agent_versions").select("config").eq("agent_id", agent.id).order("version", { ascending: false }).limit(1).maybeSingle();
+      const publishedVoice = (pub?.config as { settings?: { voice_id?: string } } | null)?.settings?.voice_id;
+      if (publishedVoice !== old) await deleteVoice(old).catch(() => {});
+    } else await deleteVoice(old).catch(() => {});
+  }
+  revalidatePath("/app/agent");
+  return { ok: true, message: "Votre voix est prête. Choisissez « Ma voix » dans le choix de la voix ci-dessous, enregistrez puis publiez." };
+}
+
+export async function deleteCustomVoice(): Promise<ActionResult> {
+  const { supabase, business, role, agent } = await getWorkspace();
+  const { canEdit, readSettings, SettingsSchema } = await import("@/lib/settings");
+  const { deleteVoice } = await import("@/lib/voice/elevenlabs");
+  if (!canEdit(role)) return { ok: false, message: "Votre rôle (lecture seule) ne permet pas de modifier la voix." };
+  const current = readSettings(business.settings);
+  const id = current.customVoice.voiceId;
+  if (!id) return { ok: true, message: "Aucune voix personnelle." };
+  if (agent?.voice_id === id) return { ok: false, message: "Votre agent utilise cette voix : choisissez d'abord une autre voix, enregistrez et publiez." };
+  const next = SettingsSchema.parse({ ...current, customVoice: { voiceId: "", createdAt: "", previewPath: "" } });
+  const { error } = await supabase.from("businesses").update({ settings: next, updated_at: new Date().toISOString() }).eq("id", business.id);
+  if (error) return { ok: false, message: "Suppression impossible." };
+  await deleteVoice(id).catch((e) => logError("voice", "Suppression de la voix ElevenLabs impossible", { error: String(e) }, business.id));
+  if (current.customVoice.previewPath) {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    await createAdminClient().storage.from("knowledge").remove([current.customVoice.previewPath]);
+  }
+  revalidatePath("/app/agent");
+  return { ok: true, message: "Votre voix a été supprimée." };
+}

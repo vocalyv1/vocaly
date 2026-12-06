@@ -36,6 +36,12 @@ export const SettingsSchema = z.object({
     domains: z.array(z.string().max(253)).max(10).default([]),
     key: z.string().max(64).default(""),
   }).default({ enabled: false, domains: [], key: "" }),
+  // Voix de l'entreprise clonée chez ElevenLabs (forfaits Essentiel et Pro). previewPath : extrait dans le stockage.
+  customVoice: z.object({
+    voiceId: z.string().max(64).default(""),
+    createdAt: z.string().max(40).default(""),
+    previewPath: z.string().max(300).default(""),
+  }).default({ voiceId: "", createdAt: "", previewPath: "" }),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

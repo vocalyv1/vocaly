@@ -1,6 +1,6 @@
 // Voix françaises proposées (bibliothèque ElevenLabs, accent français standard, usage conversationnel).
 // `id` est l'identifiant de voix ElevenLabs envoyé tel quel à l'agent.
-export type Voice = { id: string; label: string; gender: "f" | "m"; style: string; previewUrl: string; photo?: string };
+export type Voice = { id: string; label: string; gender: "f" | "m" | "perso"; style: string; previewUrl: string; photo?: string };
 
 export const VOICES: Voice[] = [
   // Liste choisie par Thierry le 25/11/2026 dans la bibliothèque ElevenLabs.

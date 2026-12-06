@@ -35,6 +35,7 @@ export const COMPARE_ROWS: CompareRow[] = [
   { label: "Prise de demandes de rendez-vous", values: [true, true, true, true] },
   { label: "Transfert vers un humain", values: [false, true, true, true] },
   { label: "Agent vocal sur votre site web", values: [false, true, true, true] },
+  { label: "Votre propre voix pour l’agent", values: [false, true, true, true] },
   { label: "Invitez votre équipe dans votre espace (secrétaire, collaborateurs)", values: [false, false, true, true] },
   { label: "Plusieurs numéros et plusieurs agents", values: [false, false, false, true] },
   { label: `Offre Fondateur : −${EARLY_BIRD.discount * 100} % la 1re année`, values: [false, true, true, false] },

@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { VOICES } from "@/lib/agent/voices";
+import { VOICES, type Voice } from "@/lib/agent/voices";
 import { play as sfx } from "@/components/app/sound";
 
 // Choix de la voix : un agent à la fois, avec son visage, et des flèches pour passer au suivant.
 // Le nom géant en fond, la carte centrale nette et les voisines floutées donnent une identité à chaque voix.
-export function VoiceCarousel({ value, onChange, showcase = false }: { value: string; onChange: (id: string) => void; showcase?: boolean }) {
-  const start = Math.max(0, VOICES.findIndex((v) => v.id === value));
+export function VoiceCarousel({ value, onChange, showcase = false, extra = [] }: { value: string; onChange: (id: string) => void; showcase?: boolean; extra?: Voice[] }) {
+  // Voix personnelle du client (si elle existe) en tête de liste, puis les voix Vocaly.
+  const LIST = [...extra, ...VOICES];
+  const start = Math.max(0, LIST.findIndex((v) => v.id === value));
   const [i, setI] = useState(start);
   const [playing, setPlaying] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
-  const n = VOICES.length;
-  const at = (k: number) => VOICES[((k % n) + n) % n];
+  const n = LIST.length;
+  const at = (k: number) => LIST[((k % n) + n) % n];
   const v = at(i);
 
   useEffect(() => () => audio.current?.pause(), []);
@@ -22,7 +24,7 @@ export function VoiceCarousel({ value, onChange, showcase = false }: { value: st
     setPlaying(false);
     const next = (((i + step) % n) + n) % n;
     setI(next);
-    onChange(VOICES[next].id);
+    onChange(LIST[next].id);
     try { sfx("tick"); } catch {}
   }
 
@@ -62,29 +64,29 @@ export function VoiceCarousel({ value, onChange, showcase = false }: { value: st
       <div className="mt-5 flex items-center justify-center gap-4">
         <Arrow dir={-1} onClick={() => go(-1)} />
         <div className="min-w-44 text-center">
-          <p className="text-base"><span className="font-semibold text-noir">{v.label}</span> <span className="text-gris">· {v.gender === "f" ? "Voix féminine" : "Voix masculine"}</span></p>
+          <p className="text-base"><span className="font-semibold text-noir">{v.label}</span> <span className="text-gris">· {v.gender === "f" ? "Voix féminine" : v.gender === "m" ? "Voix masculine" : "Votre voix"}</span></p>
           <p className="text-xs text-gris">{v.style}</p>
         </div>
         <Arrow dir={1} onClick={() => go(1)} />
       </div>
       <div className="mt-3 flex items-center justify-center gap-3">
-        <button type="button" onClick={listen} className="rounded-full border border-ligne bg-surface px-4 py-1.5 text-sm hover:bg-perle" aria-label={`${playing ? "Arrêter" : "Écouter"} la voix de ${v.label}`}>
+        {v.previewUrl && <button type="button" onClick={listen} className="rounded-full border border-ligne bg-surface px-4 py-1.5 text-sm hover:bg-perle" aria-label={`${playing ? "Arrêter" : "Écouter"} la voix de ${v.label}`}>
           {playing ? "■ Arrêter" : "▶ Écouter la voix"}
-        </button>
+        </button>}
       </div>
       <div className="mt-4 flex justify-center gap-1.5" aria-hidden>
-        {VOICES.map((x, k) => <span key={x.id} className={`h-1.5 rounded-full transition-all duration-300 ${k === i ? "w-5 bg-brand" : "w-1.5 bg-ligne"}`} />)}
+        {LIST.map((x, k) => <span key={x.id} className={`h-1.5 rounded-full transition-all duration-300 ${k === i ? "w-5 bg-brand" : "w-1.5 bg-ligne"}`} />)}
       </div>
     </div>
   );
 }
 
-function Portrait({ voice }: { voice: (typeof VOICES)[number] }) {
+function Portrait({ voice }: { voice: Voice }) {
   return voice.photo ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={voice.photo} alt={`Portrait de ${voice.label}`} className="h-full w-full object-cover" draggable={false} />
   ) : (
-    <span className="grid h-full w-full place-items-center bg-surface text-5xl font-semibold text-gris">{voice.label[0]}</span>
+    <span className="grid h-full w-full place-items-center bg-gradient-to-br from-noir to-gris text-5xl font-semibold text-white">{voice.label[0]}</span>
   );
 }
 

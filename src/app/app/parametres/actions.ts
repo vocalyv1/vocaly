@@ -183,6 +183,11 @@ export async function deleteAccount(_: SState, f: FormData): Promise<SState> {
       const { data: docs } = await db.from("knowledge_sources").select("provider_doc_id").eq("agent_id", agent.id).not("provider_doc_id", "is", null);
       for (const d of docs ?? []) await deleteDoc(d.provider_doc_id).catch(() => {});
     }
+    const ownVoice = readSettings(business.settings).customVoice.voiceId;
+    if (ownVoice) {
+      const { deleteVoice } = await import("@/lib/voice/elevenlabs");
+      await deleteVoice(ownVoice).catch(() => {});
+    }
     const { data: files } = await db.storage.from("knowledge").list(business.id, { limit: 1000 });
     if (files?.length) await db.storage.from("knowledge").remove(files.map((x) => `${business.id}/${x.name}`));
     const { error } = await db.from("businesses").delete().eq("id", business.id);

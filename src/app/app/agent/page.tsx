@@ -7,6 +7,10 @@ import { PublishBar } from "./PublishBar";
 import { TestWidget } from "./TestWidget";
 import { ActivatePanel } from "./ActivatePanel";
 import { WebWidgetPanel } from "./WebWidgetPanel";
+import { CustomVoicePanel } from "./CustomVoicePanel";
+import { customVoiceEligible } from "@/lib/billing/features";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { Voice } from "@/lib/agent/voices";
 import { widgetEligible } from "@/lib/widget";
 import { canEdit, readSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/site";
@@ -65,7 +69,19 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   if (!active && agent.provider_test_agent_id && elevenLabsConfigured()) {
     try { testsLeft = Math.max(0, TEST_LIMITS.calls - (await countTestConversations(agent.provider_test_agent_id))); } catch { testsLeft = null; }
   }
-  const web = readSettings(business.settings).webWidget;
+  const settings = readSettings(business.settings);
+  const web = settings.webWidget;
+  // Voix personnelle : proposée en tête du carrousel, avec un extrait signé (1 h) pour « Écouter ».
+  const cv = settings.customVoice;
+  let extraVoices: Voice[] = [];
+  if (cv.voiceId) {
+    let previewUrl = "";
+    if (cv.previewPath) {
+      const { data } = await createAdminClient().storage.from("knowledge").createSignedUrl(cv.previewPath, 3600);
+      previewUrl = data?.signedUrl ?? "";
+    }
+    extraVoices = [{ id: cv.voiceId, label: "Ma voix", gender: "perso", style: "Enregistrée par vous", previewUrl }];
+  }
   const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || (await siteUrl());
   const hasChanges = !agent.published_at || new Date(agent.updated_at) > new Date(agent.published_at);
 
@@ -103,6 +119,10 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
       </div>
       {paywall}
       <Card className="mb-6 scroll-mt-24">
+        <h2 id="ma-voix" className="mb-1 text-lg font-medium">Votre propre voix</h2>
+        <CustomVoicePanel eligible={customVoiceEligible(sub)} hasVoice={Boolean(cv.voiceId)} inUse={Boolean(cv.voiceId) && agent.voice_id === cv.voiceId} canEdit={canEdit(role)} />
+      </Card>
+      <Card className="mb-6 scroll-mt-24">
         <h2 id="site" className="mb-1 text-lg font-medium">Sur votre site web</h2>
         <WebWidgetPanel eligible={widgetEligible(sub)} published={Boolean(agent.provider_agent_id)} enabled={web.enabled} domains={web.domains}
           widgetKey={web.key} site={site} agentName={agent.name} canEdit={canEdit(role)} />
@@ -111,7 +131,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
         Ce que l&apos;agent sait de votre entreprise (FAQ, documents, site) se gère dans{" "}
         <Link href="/app/agent/connaissances" className="font-semibold underline">Connaissances</Link>.
       </p>
-      <AgentForm initial={initial} />
+      <AgentForm initial={initial} extraVoices={extraVoices} />
     </div>
   );
 }
