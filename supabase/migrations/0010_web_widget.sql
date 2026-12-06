@@ -44,5 +44,8 @@ end $$;
 revoke all on function public.record_call_usage(uuid) from public, anon, authenticated;
 grant execute on function public.record_call_usage(uuid) to service_role;
 
+-- La colonne vient de 0008 ; on la crée ici aussi au cas où 0008 n'a pas été exécutée.
+alter table public.businesses add column if not exists settings jsonb not null default '{}'::jsonb;
+
 -- Recherche rapide du widget par sa clé publique (businesses.settings.webWidget.key).
 create index if not exists businesses_widget_key_idx on public.businesses ((settings->'webWidget'->>'key'));
