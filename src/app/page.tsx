@@ -125,9 +125,10 @@ export default async function Home() {
       <div className="logo-track">
         {[0, 1].map((half) => (
           <div className="logo-set" key={half} aria-hidden={half === 1}>
-            {Array.from({ length: 4 }).flatMap((_, k) => [
+            {Array.from({ length: 3 }).flatMap((_, k) => [
               <img key={`m${k}`} src="/partners/mti-congo.png" alt={half === 0 && k === 0 ? "MTI Congo" : ""} width={640} height={390} loading="lazy" />,
               <img key={`a${k}`} src="/partners/airtel.png" alt={half === 0 && k === 0 ? "Airtel" : ""} width={374} height={426} loading="lazy" />,
+              <img key={`k${k}`} className="logo-badge" src="/partners/melkim.png" alt={half === 0 && k === 0 ? "Melkim Shop & Spa" : ""} width={360} height={360} loading="lazy" />,
             ])}
           </div>
         ))}
