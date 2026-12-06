@@ -1,3 +1,4 @@
+import { teamEligible } from "@/lib/billing/features";
 import Link from "next/link";
 import { getWorkspace } from "@/lib/workspace";
 import { Card, Notice, PageHeader, formatDate } from "@/components/app/ui";
@@ -111,12 +112,13 @@ async function Section({ tab, ws, settings, readOnly }: { tab: Tab; ws: Awaited<
       const { data } = await db.auth.admin.getUserById(r.user_id);
       return { user_id: r.user_id, role: r.role, email: data.user?.email ?? "", name: profiles?.find((p) => p.id === r.user_id)?.full_name ?? null, me: r.user_id === user.id };
     }));
+    const { data: teamSub } = await db.from("subscriptions").select("*").eq("business_id", business.id).maybeSingle();
     const { data: invites } = await db.from("team_invites").select("id, email, role, expires_at").eq("business_id", business.id).is("accepted_at", null).gt("expires_at", new Date().toISOString());
     return (
       <Card>
         <h2 className="mb-1 text-lg font-medium">Équipe</h2>
-        <p className="mb-4 text-sm text-gris">Donnez accès à votre secrétaire, votre gérant ou un associé.</p>
-        <TeamPanel members={members} invites={invites ?? []} isOwner={role === "owner"} />
+        <p className="mb-4 text-sm text-gris">Donnez accès à votre secrétaire, votre gérant ou un associé (forfait Pro).</p>
+        <TeamPanel members={members} invites={invites ?? []} isOwner={role === "owner"} canInvite={teamEligible((teamSub ?? null) as Subscription | null)} />
       </Card>
     );
   }

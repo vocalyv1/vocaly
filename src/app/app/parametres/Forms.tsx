@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { Button, Field, Notice } from "@/components/app/ui";
 import { ANSWER_MODES, RETENTION, ROLES, type Settings } from "@/lib/settings";
@@ -124,7 +125,7 @@ export function TransfersForm({ initial, readOnly }: { initial: Rule[]; readOnly
 // ---------- Équipe ----------
 type Member = { user_id: string; role: string; email: string; name: string | null; me: boolean };
 type Invite = { id: string; email: string; role: string; expires_at: string };
-export function TeamPanel({ members, invites, isOwner }: { members: Member[]; invites: Invite[]; isOwner: boolean }) {
+export function TeamPanel({ members, invites, isOwner, canInvite }: { members: Member[]; invites: Invite[]; isOwner: boolean; canInvite: boolean }) {
   const [s, action, pending] = useActionState(inviteMember, {});
   const [busy, start] = useTransition();
   return (
@@ -155,7 +156,13 @@ export function TeamPanel({ members, invites, isOwner }: { members: Member[]; in
           </li>
         ))}
       </ul>
-      {isOwner ? (
+      {isOwner && !canInvite ? (
+        <div className="rounded-2xl bg-perle p-4 text-sm">
+          <p className="font-semibold">Inviter votre équipe est inclus dans le forfait Pro</p>
+          <p className="mt-1 text-gris">Donnez accès à votre secrétaire ou vos collaborateurs : chacun suit les appels avec son propre compte.</p>
+          <Link href="/app/abonnement" className="mt-3 inline-block rounded-full bg-brand px-4 py-2 text-xs font-semibold text-sur-brand">Passer au forfait Pro</Link>
+        </div>
+      ) : isOwner ? (
         <form action={action} className="space-y-3">
           <p className="text-sm font-semibold">Inviter un collègue</p>
           <div className="grid gap-2 md:grid-cols-[1fr_180px_auto]">

@@ -12,6 +12,8 @@ import { canEdit, readSettings, SettingsSchema, type Settings } from "@/lib/sett
 import { emailConfigured } from "@/lib/calls/email";
 import { sendMail } from "@/lib/notify/mail";
 import { siteUrl } from "@/lib/site";
+import { teamEligible } from "@/lib/billing/features";
+import type { Subscription } from "@/lib/billing/subscription";
 
 export type SState = { ok?: boolean; message?: string; link?: string };
 const READ_ONLY = { ok: false, message: "Votre rôle (lecture seule) ne permet pas de modifier les paramètres." };
@@ -113,6 +115,8 @@ export async function changePassword(_: SState, f: FormData): Promise<SState> {
 export async function inviteMember(_: SState, f: FormData): Promise<SState> {
   const { business, user, role } = await getWorkspace();
   if (role !== "owner") return { ok: false, message: "Seul le propriétaire peut inviter." };
+  const { data: subRow } = await createAdminClient().from("subscriptions").select("*").eq("business_id", business.id).maybeSingle();
+  if (!teamEligible((subRow ?? null) as Subscription | null)) return { ok: false, message: "Inviter votre équipe est inclus dans le forfait Pro." };
   const email = z.email("E-mail invalide.").safeParse(String(f.get("email") ?? "").trim().toLowerCase());
   if (!email.success) return { ok: false, message: email.error.issues[0].message };
   const r = f.get("role") === "viewer" ? "viewer" : "admin";

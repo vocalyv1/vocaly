@@ -38,7 +38,7 @@ export const PLANS: Record<PlanId, { name: string; tag: string; minutes: number;
     yearly: 1_290_000,
     earlyBird: true,
     forWho: "Pour les cliniques, hôtels, écoles et agences qui reçoivent plusieurs appels par jour.",
-    features: ["300 minutes d'appels par mois", "1 agent, sur votre numéro actuel", "Résumé de chaque appel par e-mail et dans Rapports", "Transfert vers un humain", "Agent vocal sur votre site web", "Support prioritaire sur WhatsApp"],
+    features: ["300 minutes d'appels par mois", "1 agent, sur votre numéro actuel", "Résumé de chaque appel par e-mail et dans Rapports", "Transfert vers un humain", "Agent vocal sur votre site web", "Invitez votre équipe (secrétaire, collaborateurs)"],
   },
 };
 
