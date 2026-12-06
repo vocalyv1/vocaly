@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { CATEGORY_LABELS, KIND_LABELS, KSTATUS } from "@/lib/knowledge";
 import { Button, Notice } from "@/components/app/ui";
-import { deleteKnowledge, updateKnowledge } from "./actions";
+import { deleteKnowledge, retryKnowledge, updateKnowledge } from "./actions";
 
 type Source = {
   id: string; kind: string; title: string; content: string; source_ref: string | null; category: string; status: string; error: string | null; size_bytes: number | null;
@@ -46,6 +46,7 @@ export function SourceItem({ source: s }: { source: Source }) {
       {!editing && (
         <div className="mt-3 flex gap-3 text-sm">
           {editable && <button className="text-gris hover:text-noir" onClick={() => setEditing(true)}>Modifier</button>}
+          {s.status === "error" && <button className="font-semibold text-noir hover:underline" disabled={pending} onClick={() => start(async () => setMsg(await retryKnowledge(s.id)))}>{pending ? "Relance…" : "Réessayer"}</button>}
           <button className="text-gris hover:text-red-600" disabled={pending} onClick={() => { if (confirm("Supprimer cette connaissance ?")) start(async () => setMsg(await deleteKnowledge(s.id))); }}>
             Supprimer
           </button>

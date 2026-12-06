@@ -107,8 +107,14 @@ export async function createTextDoc(name: string, text: string) {
 export async function createUrlDoc(name: string, url: string) {
   return (await el().conversationalAi.knowledgeBase.documents.createFromUrl({ name, url })).id;
 }
+// ElevenLabs refuse un fichier sans type MIME : on le déduit de l'extension (le stockage renvoie souvent « octet-stream »).
+const MIME: Record<string, string> = {
+  pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain",
+  md: "text/markdown", html: "text/html", htm: "text/html", epub: "application/epub+zip",
+};
 export async function createFileDoc(name: string, file: Blob, filename: string) {
-  return (await el().conversationalAi.knowledgeBase.documents.createFromFile({ name, file: new File([file], filename) })).id;
+  const type = MIME[(filename.split(".").pop() ?? "").toLowerCase()] ?? file.type;
+  return (await el().conversationalAi.knowledgeBase.documents.createFromFile({ name, file: new File([file], filename, { type }) })).id;
 }
 export async function deleteProviderAgent(id: string) {
   await el().conversationalAi.agents.delete(id);

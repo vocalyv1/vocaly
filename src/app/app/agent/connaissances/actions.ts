@@ -130,3 +130,11 @@ export async function dismissQuestion(id: string) {
   await supabase.from("unanswered_questions").update({ status: "dismissed", resolved_at: new Date().toISOString() }).eq("id", id).eq("status", "open");
   revalidatePath("/app", "layout");
 }
+
+// Relance l'indexation d'une connaissance en erreur (le fichier est toujours dans le stockage).
+export async function retryKnowledge(id: string): Promise<KState> {
+  const { supabase } = await getWorkspace();
+  const { error } = await supabase.from("knowledge_sources").update({ status: "pending", error: null }).eq("id", id).eq("status", "error");
+  if (error) return { ok: false, message: "Relance impossible." };
+  return afterChange();
+}
