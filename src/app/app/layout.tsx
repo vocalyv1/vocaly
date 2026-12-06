@@ -7,6 +7,8 @@ import { supabaseConfigured } from "@/lib/supabase/env";
 import { getWorkspace } from "@/lib/workspace";
 import { AccountNotices, SetupBar } from "@/components/app/AccountBar";
 import { HelpButton } from "@/components/app/HelpButton";
+import { ProfileMenu, type Minutes } from "@/components/app/ProfileMenu";
+import { PLANS, isPlan } from "@/lib/billing/plans";
 import { accountNotices } from "@/lib/billing/insights";
 import { isActive, type Subscription } from "@/lib/billing/subscription";
 
@@ -49,6 +51,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from("calls").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("channel", "phone"),
   ]);
   const sub = (subRow ?? null) as Subscription | null;
+  // Solde de minutes affiché au survol de la pastille du profil (données réelles de l'abonnement).
+  let minutes: Minutes = null;
+  if (sub?.minutes_included) {
+    const inc = sub.minutes_included * 60, used = sub.seconds_used ?? 0;
+    const reset = sub.usage_period_start ? new Date(sub.usage_period_start) : null;
+    reset?.setUTCMonth(reset.getUTCMonth() + 1);
+    minutes = {
+      plan: isPlan(sub.plan) ? PLANS[sub.plan].name : sub.plan, active: isActive(sub),
+      includedMin: sub.minutes_included, leftMin: Math.max(0, Math.floor((inc - used) / 60)),
+      extraMin: Math.floor((sub.extra_seconds ?? 0) / 60), pct: Math.round((used / inc) * 100),
+      resetLabel: reset ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: business.timezone }).format(reset) : null,
+    };
+  }
   const steps = [
     { done: (tests.count ?? 0) > 0, label: "Tester votre agent", href: "/app/agent?tester=1#tester" },
     { done: (knowledge.count ?? 0) > 0, label: "Ajouter ses connaissances", href: "/app/agent/connaissances" },
@@ -72,9 +87,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <span className="ml-auto md:hidden" />
           <MobileThemeButton />
-          <Link href="/app/parametres?onglet=compte" title={user.email ?? ""} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold">
-            {initials(user.user_metadata?.full_name || user.email || "V")}
-          </Link>
+          <ProfileMenu initials={initials(user.user_metadata?.full_name || user.email || "V")} name={user.user_metadata?.full_name ?? ""}
+            email={user.email ?? ""} business={business.name} minutes={minutes} />
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 md:px-8 md:pl-24">
