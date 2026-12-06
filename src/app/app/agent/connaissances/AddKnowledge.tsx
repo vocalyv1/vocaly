@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/knowledge";
 import { Button, Field, Notice } from "@/components/app/ui";
 import { addKnowledge, type KState } from "./actions";
+import { shrinkIfImage } from "@/lib/shrinkImage";
 
 const TABS = [
   { kind: "faq", label: "Question" },
@@ -43,7 +44,14 @@ export function AddKnowledge({ initial = "faq" }: { initial?: (typeof TABS)[numb
         )}
         {kind === "file" && (
           <>
-            <Field label="Document" hint="PDF, Word ou texte, 4 Mo maximum."><input name="file" type="file" accept=".pdf,.docx,.txt,.md" className="input" /></Field>
+            <Field label="Document" hint="Tout type de fichier : PDF, Word, Excel, PowerPoint, photo ou capture (menu, tarifs, affiche)… 4 Mo maximum, les photos plus lourdes sont réduites."><input name="file" type="file" className="input"
+              onChange={async (e) => {
+                const input = e.currentTarget;
+                const f = input.files?.[0];
+                if (!f) return;
+                const small = await shrinkIfImage(f);
+                if (small !== f) { const dt = new DataTransfer(); dt.items.add(small); input.files = dt.files; }
+              }} /></Field>
             <Field label="Titre (facultatif)"><input name="title" className="input" /></Field>
           </>
         )}

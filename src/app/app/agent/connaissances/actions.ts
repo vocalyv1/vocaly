@@ -11,7 +11,6 @@ export type KState = { ok?: boolean; message?: string };
 
 import { CATEGORIES } from "@/lib/knowledge";
 const MAX_FILE = 4 * 1024 * 1024;
-const FILE_TYPES = ["application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/markdown"];
 
 const Base = z.object({ category: z.enum(CATEGORIES).catch("general") });
 const TextIn = Base.extend({ title: z.string().trim().min(2, "Donnez un titre.").max(120), content: z.string().trim().min(10, "Le texte est trop court.").max(50000) });
@@ -55,10 +54,9 @@ export async function addKnowledge(_: KState, form: FormData): Promise<KState> {
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choisissez un fichier." };
     if (file.size > MAX_FILE) return { ok: false, message: "Fichier trop lourd (4 Mo maximum)." };
-    if (!FILE_TYPES.includes(file.type)) return { ok: false, message: "Format accepté : PDF, Word (.docx), texte." };
     const safe = file.name.normalize("NFD").replace(/[^\w.\-]+/g, "_").slice(-80);
     const path = `${business.id}/${crypto.randomUUID()}-${safe}`;
-    const { error: upErr } = await supabase.storage.from("knowledge").upload(path, file, { contentType: file.type });
+    const { error: upErr } = await supabase.storage.from("knowledge").upload(path, file, { contentType: file.type || "application/octet-stream" });
     if (upErr) {
       await logError("knowledge", "Envoi du fichier impossible", { error: upErr.message }, business.id);
       return { ok: false, message: "Envoi du fichier impossible." };

@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_UPLOAD, shrinkIfImage } from "@/lib/shrinkImage";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AgentDraft } from "@/lib/agent/generate";
@@ -107,8 +108,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-const MAX_FILE = 4 * 1024 * 1024;
-const EXT = /\.(pdf|docx|txt|md)$/i;
 
 // Connaissances de l'agent : ce qu'il sait vient uniquement de ce que l'entreprise fournit.
 function Knowledge({ items, onChange }: { items: PendingKnowledge[]; onChange: (v: PendingKnowledge[]) => void }) {
@@ -144,15 +143,15 @@ function Knowledge({ items, onChange }: { items: PendingKnowledge[]; onChange: (
       {tab === "file" && (
         <label className="grid cursor-pointer place-items-center gap-1 rounded-xl border border-dashed border-ligne px-4 py-6 text-center hover:border-brand">
           <span className="font-medium text-noir">Ajouter des documents de référence</span>
-          <span className="text-xs text-gris">PDF, Word (.docx) ou texte, 4 Mo maximum par fichier</span>
+          <span className="text-xs text-gris">Tout type de fichier : PDF, Word, Excel, photos, captures… 4 Mo maximum par fichier</span>
           <input
-            type="file" multiple accept=".pdf,.docx,.txt,.md" className="sr-only"
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])];
+            type="file" multiple className="sr-only"
+            onChange={async (e) => {
+              const files = await Promise.all([...(e.target.files ?? [])].map(shrinkIfImage));
               e.target.value = "";
-              const bad = files.find((f) => !EXT.test(f.name) || f.size > MAX_FILE);
-              if (bad) setError(`« ${bad.name} » n'est pas accepté : PDF, Word ou texte de 4 Mo maximum.`);
-              const ok = files.filter((f) => EXT.test(f.name) && f.size <= MAX_FILE);
+              const bad = files.find((f) => f.size > MAX_UPLOAD);
+              if (bad) setError(`« ${bad.name} » est trop lourd : 4 Mo maximum.`);
+              const ok = files.filter((f) => f.size <= MAX_UPLOAD);
               if (ok.length) onChange([...items, ...ok.map((file) => ({ kind: "file" as const, file }))]);
             }}
           />

@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Agent, Business } from "@/lib/workspace";
 import { createAdminClient, logError } from "@/lib/supabase/admin";
+import { convertForKnowledge } from "@/lib/knowledge/convert";
 import {
   buildConversationConfig, createFileDoc, createTextDoc, createUrlDoc, providerErrorMessage, upsertProviderAgent, TEST_LIMITS, type KbDoc,
 } from "@/lib/voice/elevenlabs";
@@ -20,14 +21,17 @@ async function pushPendingDocs(supabase: SupabaseClient, sources: Source[], busi
       else if (s.kind === "file" && s.source_ref) {
         const { data, error } = await supabase.storage.from("knowledge").download(s.source_ref);
         if (error || !data) throw new Error(error?.message ?? "Fichier introuvable dans le stockage");
-        docId = await createFileDoc(s.title, data, s.source_ref.split("/").pop() ?? "document.pdf");
+        const filename = s.source_ref.split("/").pop() ?? "document.pdf";
+        const conv = await convertForKnowledge(data, filename);
+        docId = conv.kind === "file" ? await createFileDoc(s.title, data, filename) : await createTextDoc(s.title, conv.text);
       } else docId = await createTextDoc(s.title, s.content || s.title);
       s.provider_doc_id = docId;
       s.status = "ready";
       await createAdminClient().from("knowledge_sources").update({ provider_doc_id: docId, status: "ready", error: null, updated_at: new Date().toISOString() }).eq("id", s.id);
     } catch (e) {
       s.status = "error";
-      await supabase.from("knowledge_sources").update({ status: "error", error: providerErrorMessage(e) }).eq("id", s.id);
+      const own = e instanceof Error && /^(Photo|Ce format|Aucun texte|Fichier illisible|L'image|La lecture)/.test(e.message);
+      await supabase.from("knowledge_sources").update({ status: "error", error: own ? (e as Error).message : providerErrorMessage(e) }).eq("id", s.id);
       await logError("knowledge", "Indexation impossible", { sourceId: s.id, error: String(e) }, businessId);
     }
   }
