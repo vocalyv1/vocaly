@@ -28,7 +28,7 @@ export const PLANS: Record<PlanId, { name: string; tag: string; minutes: number;
     yearly: 590_000,
     earlyBird: true,
     forWho: "Pour les entreprises qui reçoivent un à deux appels par jour et veulent pouvoir passer la main à un humain.",
-    features: ["100 minutes d'appels par mois", "1 agent, sur votre numéro actuel", "Résumé de chaque appel par e-mail et dans Rapports", "Transfert vers un humain"],
+    features: ["100 minutes d'appels par mois", "1 agent, sur votre numéro actuel", "Résumé de chaque appel par e-mail et dans Rapports", "Transfert vers un humain", "Agent vocal sur votre site web"],
   },
   pro: {
     name: "Pro",
@@ -38,7 +38,7 @@ export const PLANS: Record<PlanId, { name: string; tag: string; minutes: number;
     yearly: 1_290_000,
     earlyBird: true,
     forWho: "Pour les cliniques, hôtels, écoles et agences qui reçoivent plusieurs appels par jour.",
-    features: ["300 minutes d'appels par mois", "1 agent, sur votre numéro actuel", "Résumé de chaque appel par e-mail et dans Rapports", "Transfert vers un humain", "Support prioritaire sur WhatsApp"],
+    features: ["300 minutes d'appels par mois", "1 agent, sur votre numéro actuel", "Résumé de chaque appel par e-mail et dans Rapports", "Transfert vers un humain", "Agent vocal sur votre site web", "Support prioritaire sur WhatsApp"],
   },
 };
 

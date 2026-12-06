@@ -61,7 +61,7 @@ export async function upgradeHints(supabase: SupabaseClient, businessId: string,
     const p1 = new Date(start); p1.setUTCMonth(p1.getUTCMonth() - 1);
     const p2 = new Date(start); p2.setUTCMonth(p2.getUTCMonth() - 2);
     const { data } = await supabase.from("calls").select("created_at, duration_seconds")
-      .eq("business_id", businessId).eq("channel", "phone").eq("is_test", false)
+      .eq("business_id", businessId).in("channel", ["phone", "web"]).eq("is_test", false)
       .gte("created_at", p2.toISOString()).lt("created_at", start.toISOString()).limit(10000);
     const m = [0, 0];
     for (const c of data ?? []) m[new Date(c.created_at) >= p1 ? 1 : 0] += c.duration_seconds ?? 0;

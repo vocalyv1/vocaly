@@ -95,7 +95,7 @@ export async function runDaily(site: string) {
   if (weekday === "Mon") {
     const since = new Date(now - 7 * 864e5).toISOString();
     const { data: calls } = await db.from("calls").select("business_id, status, is_lead, has_appointment_request, duration_seconds, follow_up_done_at, next_action")
-      .eq("channel", "phone").gte("created_at", since).limit(50000);
+      .in("channel", ["phone", "web"]).gte("created_at", since).limit(50000);
     const byBiz = new Map<string, NonNullable<typeof calls>>();
     for (const c of calls ?? []) byBiz.set(c.business_id, [...(byBiz.get(c.business_id) ?? []), c]);
     const week = new Date().toISOString().slice(0, 10);

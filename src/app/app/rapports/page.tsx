@@ -25,7 +25,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     .eq("report_status", "ready")
     .order("created_at", { ascending: false })
     .limit(200);
-  if (!tests) q = q.eq("channel", "phone");
+  if (!tests) q = q.in("channel", ["phone", "web"]);
   const { data } = await q;
   const all = (data ?? []).filter((c) => c.report) as { id: string; created_at: string; started_at: string | null; caller_number: string | null; duration_seconds: number | null; status: string; report: CallReport; channel: string }[];
   const rows = all.filter((c) => FILTERS[fkey].apply(c.report, c.status));
@@ -56,6 +56,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   <span className="text-gris">{formatDate(c.started_at ?? c.created_at, business.timezone)} · {formatDuration(c.duration_seconds)}</span>
                   <span className="ml-auto flex flex-wrap gap-1.5">
                     {c.channel === "web_test" && <span className="rounded-full border border-ligne px-2 py-0.5">Test</span>}
+                    {c.channel === "web" && <span className="rounded-full border border-ligne px-2 py-0.5">Site web</span>}
                     {r.urgency === "haute" && <span className="rounded-full bg-red-100 px-2 py-0.5 font-medium text-red-800 dark:bg-red-950 dark:text-red-200">Urgent</span>}
                     {r.is_lead && <span className="rounded-full bg-perle px-2 py-0.5">Prospect</span>}
                     <StatusBadge status={c.status} />

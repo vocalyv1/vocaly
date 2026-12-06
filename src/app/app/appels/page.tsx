@@ -20,7 +20,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const { data: todo } = await supabase
     .from("calls")
     .select("id, created_at, started_at, caller_number, caller_name, caller_contact, request_type, next_action, urgency, is_lead, has_appointment_request")
-    .eq("business_id", business.id).eq("channel", "phone").eq("report_status", "ready").neq("status", "resolved")
+    .eq("business_id", business.id).in("channel", ["phone", "web"]).eq("report_status", "ready").neq("status", "resolved")
     .is("follow_up_done_at", null).not("next_action", "is", null).neq("next_action", "Aucune")
     .order("created_at", { ascending: false }).limit(100);
   const todoCount = todo?.length ?? 0;
@@ -33,7 +33,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
     .limit(200);
   if (period !== "all" && PERIODS[period]) query = query.gte("created_at", new Date(Date.now() - Number(period) * 864e5).toISOString());
   if (status && STATUS_LABELS[status]) query = query.eq("status", status);
-  if (!tests) query = query.eq("channel", "phone");
+  if (!tests) query = query.in("channel", ["phone", "web"]);
   if (q) {
     const safe = q.replace(/[%,()*]/g, " ").slice(0, 60);
     query = query.or(`caller_name.ilike.%${safe}%,caller_number.ilike.%${safe}%,request_type.ilike.%${safe}%,summary.ilike.%${safe}%`);
@@ -43,7 +43,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const contacts = contactsView
     ? (await supabase.from("calls")
         .select("id, created_at, started_at, caller_number, caller_name, caller_contact, request_type, next_action, status, follow_up_done_at, is_lead, report")
-        .eq("business_id", business.id).eq("channel", "phone").order("created_at", { ascending: false }).limit(2000)).data ?? []
+        .eq("business_id", business.id).in("channel", ["phone", "web"]).order("created_at", { ascending: false }).limit(2000)).data ?? []
     : [];
   const filter: Filter = sp.filtre && sp.filtre in FILTERS ? (sp.filtre as Filter) : "tous";
 
@@ -125,13 +125,14 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
               <div className="w-40 shrink-0 text-sm text-gris">{formatDate(c.started_at ?? c.created_at, business.timezone)}</div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">
-                  {c.caller_name || c.caller_number || (c.channel === "web_test" ? "Test navigateur" : "Numéro masqué")}
+                  {c.caller_name || c.caller_number || (c.channel === "web_test" ? "Test navigateur" : c.channel === "web" ? "Visiteur du site" : "Numéro masqué")}
                   {c.request_type && <span className="font-normal text-gris"> · {c.request_type}</span>}
                 </p>
                 {c.summary && <p className="truncate text-sm text-gris">{c.summary}</p>}
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
                 {c.channel === "web_test" && <span className="rounded-full border border-ligne px-2 py-0.5">Test</span>}
+                {c.channel === "web" && <span className="rounded-full border border-ligne px-2 py-0.5">Site web</span>}
                 {c.urgency === "haute" && <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-800 dark:bg-red-950 dark:text-red-200">Urgent</span>}
                 {c.is_lead && <span className="rounded-full bg-perle px-2 py-0.5 font-semibold">Prospect</span>}
                 {c.has_appointment_request && <span className="rounded-full bg-perle px-2 py-0.5 font-semibold">RDV demandé</span>}

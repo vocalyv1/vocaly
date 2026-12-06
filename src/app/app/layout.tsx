@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Pastille sur « Appels » : appels réels des dernières 24 h.
   const { count } = await supabase
     .from("calls").select("id", { count: "exact", head: true })
-    .eq("business_id", business.id).eq("channel", "phone")
+    .eq("business_id", business.id).in("channel", ["phone", "web"])
     .gte("created_at", new Date(Date.now() - 864e5).toISOString());
   // Pastille sur « Rendez-vous » : demandes à valider (ignorée tant que la migration 0009 n'est pas appliquée).
   const { count: toConfirm } = await supabase
@@ -48,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from("subscriptions").select("*").eq("business_id", business.id).maybeSingle(),
     supabase.from("calls").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("channel", "web_test"),
     agent ? supabase.from("knowledge_sources").select("id", { count: "exact", head: true }).eq("agent_id", agent.id) : Promise.resolve({ count: 0 }),
-    supabase.from("calls").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("channel", "phone"),
+    supabase.from("calls").select("id", { count: "exact", head: true }).eq("business_id", business.id).in("channel", ["phone", "web"]),
   ]);
   const sub = (subRow ?? null) as Subscription | null;
   // Solde de minutes affiché au survol de la pastille du profil (données réelles de l'abonnement).

@@ -82,3 +82,29 @@ export async function startTestSession(): Promise<{ ok: boolean; message?: strin
     return { ok: false, message: providerErrorMessage(e) };
   }
 }
+
+// ---------- Agent sur le site web (forfaits Essentiel et Pro) ----------
+export async function saveWebWidget(input: { enabled: boolean; domains: string }): Promise<ActionResult & { key?: string; domains?: string[] }> {
+  const { supabase, business, role } = await getWorkspace();
+  const { canEdit, readSettings, SettingsSchema } = await import("@/lib/settings");
+  const { normalizeDomain, widgetEligible } = await import("@/lib/widget");
+  if (!canEdit(role)) return { ok: false, message: "Votre rôle (lecture seule) ne permet pas de modifier ce réglage." };
+  const { data: subRow } = await supabase.from("subscriptions").select("*").eq("business_id", business.id).maybeSingle();
+  if (input.enabled && !widgetEligible((subRow ?? null) as Subscription | null)) {
+    return { ok: false, message: "L'agent sur votre site est inclus à partir du forfait Essentiel." };
+  }
+  const raw = String(input.domains ?? "").split(/[\s,;]+/).filter(Boolean);
+  const bad = raw.filter((d) => !normalizeDomain(d));
+  if (bad.length) return { ok: false, message: `Adresse non reconnue : ${bad[0]}. Exemple : monentreprise.cg` };
+  const domains = [...new Set(raw.map((d) => normalizeDomain(d)!))].slice(0, 10);
+  if (input.enabled && !domains.length) return { ok: false, message: "Indiquez au moins l'adresse de votre site (ex. monentreprise.cg)." };
+
+  const current = readSettings(business.settings);
+  const { randomBytes } = await import("node:crypto");
+  const key = current.webWidget.key || randomBytes(18).toString("base64url");
+  const next = SettingsSchema.parse({ ...current, webWidget: { enabled: input.enabled, domains, key } });
+  const { error } = await supabase.from("businesses").update({ settings: next, updated_at: new Date().toISOString() }).eq("id", business.id);
+  if (error) return { ok: false, message: error.message.includes("settings") ? "La mise à jour de la base (0008) n'est pas appliquée." : "Enregistrement impossible." };
+  revalidatePath("/app/agent");
+  return { ok: true, message: input.enabled ? "Enregistré. Collez le code sur votre site." : "Widget désactivé sur votre site.", key, domains };
+}

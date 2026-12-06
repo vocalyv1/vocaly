@@ -30,6 +30,12 @@ export const SettingsSchema = z.object({
   privacy: z.object({
     retentionDays: z.number().int().min(0).max(3650).default(0),
   }).default({ retentionDays: 0 }),
+  // Agent vocal sur le site web du client (forfaits Essentiel et Pro). `key` = identifiant public du widget.
+  webWidget: z.object({
+    enabled: z.boolean().default(false),
+    domains: z.array(z.string().max(253)).max(10).default([]),
+    key: z.string().max(64).default(""),
+  }).default({ enabled: false, domains: [], key: "" }),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

@@ -62,6 +62,9 @@ export async function POST(req: Request) {
   const start = d.metadata?.start_time_unix_secs ? new Date(d.metadata.start_time_unix_secs * 1000) : null;
   const dur = d.metadata?.call_duration_secs ?? null;
   const turns = d.transcript ?? [];
+  // Agent de test → essai ; appel téléphonique → phone ; agent en ligne sans téléphone → widget du site web.
+  const isPhone = Boolean(caller || d.metadata?.phone_call);
+  const channel = isTest ? "web_test" : isPhone ? "phone" : "web";
 
   const { data: call, error } = await db
     .from("calls")
@@ -70,7 +73,7 @@ export async function POST(req: Request) {
         provider_call_id: d.conversation_id,
         agent_id: agent.id,
         business_id: agent.business_id,
-        channel: isTest || !caller ? "web_test" : "phone",
+        channel,
         is_test: isTest,
         caller_number: caller,
         started_at: start?.toISOString() ?? null,

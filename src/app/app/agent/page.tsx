@@ -6,6 +6,10 @@ import { AgentForm } from "./AgentForm";
 import { PublishBar } from "./PublishBar";
 import { TestWidget } from "./TestWidget";
 import { ActivatePanel } from "./ActivatePanel";
+import { WebWidgetPanel } from "./WebWidgetPanel";
+import { widgetEligible } from "@/lib/widget";
+import { canEdit, readSettings } from "@/lib/settings";
+import { siteUrl } from "@/lib/site";
 import { earlyBirdFor, isActive, type Subscription } from "@/lib/billing/subscription";
 import { EARLY_BIRD, formatFcfa, planPrice } from "@/lib/billing/plans";
 import { countTestConversations, elevenLabsConfigured, TEST_LIMITS } from "@/lib/voice/elevenlabs";
@@ -19,7 +23,7 @@ function missedWhenText(v: string[] | undefined) {
 }
 
 export default async function AgentPage({ searchParams }: { searchParams: Promise<{ bienvenue?: string; tester?: string }> }) {
-  const { agent, business, supabase } = await getWorkspace();
+  const { agent, business, supabase, role } = await getWorkspace();
   const { bienvenue, tester } = await searchParams;
   const focusTest = Boolean(bienvenue || tester);
   if (!agent) return <Empty title="Aucun agent" text="Votre agent n'a pas encore été créé." href="/onboarding" cta="Créer mon agent" />;
@@ -61,6 +65,8 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   if (!active && agent.provider_test_agent_id && elevenLabsConfigured()) {
     try { testsLeft = Math.max(0, TEST_LIMITS.calls - (await countTestConversations(agent.provider_test_agent_id))); } catch { testsLeft = null; }
   }
+  const web = readSettings(business.settings).webWidget;
+  const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || (await siteUrl());
   const hasChanges = !agent.published_at || new Date(agent.updated_at) > new Date(agent.published_at);
 
   return (
@@ -96,6 +102,11 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
         )}
       </div>
       {paywall}
+      <Card className="mb-6 scroll-mt-24">
+        <h2 id="site" className="mb-1 text-lg font-medium">Sur votre site web</h2>
+        <WebWidgetPanel eligible={widgetEligible(sub)} published={Boolean(agent.provider_agent_id)} enabled={web.enabled} domains={web.domains}
+          widgetKey={web.key} site={site} agentName={agent.name} canEdit={canEdit(role)} />
+      </Card>
       <p className="mb-4 text-sm text-gris">
         Ce que l&apos;agent sait de votre entreprise (FAQ, documents, site) se gère dans{" "}
         <Link href="/app/agent/connaissances" className="font-semibold underline">Connaissances</Link>.

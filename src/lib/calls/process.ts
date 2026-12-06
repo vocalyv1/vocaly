@@ -71,7 +71,7 @@ export async function processCall(callId: string, siteUrl: string) {
     const notif = readSettings(business.settings).notifications;
     const needsAction = report.outcome !== "resolved" || (report.next_action && report.next_action !== "Aucune");
     const wanted = notif.callEmail && (!notif.onlyFollowUp || needsAction);
-    if (wanted && call.channel === "phone" && !call.notified_at && business.email && emailConfigured()) {
+    if (wanted && (call.channel === "phone" || call.channel === "web") && !call.notified_at && business.email && emailConfigured()) {
       try {
         const when = call.started_at
           ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: business.timezone }).format(new Date(call.started_at))

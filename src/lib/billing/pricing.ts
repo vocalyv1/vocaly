@@ -34,6 +34,7 @@ export const COMPARE_ROWS: CompareRow[] = [
   { label: "Résumé de chaque appel (e-mail et Rapports)", values: [true, true, true, true] },
   { label: "Prise de demandes de rendez-vous", values: [true, true, true, true] },
   { label: "Transfert vers un humain", values: [false, true, true, true] },
+  { label: "Agent vocal sur votre site web", values: [false, true, true, true] },
   { label: "Support prioritaire sur WhatsApp", values: [false, false, true, true] },
   { label: "Plusieurs numéros et plusieurs agents", values: [false, false, false, true] },
   { label: `Offre Fondateur : −${EARLY_BIRD.discount * 100} % la 1re année`, values: [false, true, true, false] },

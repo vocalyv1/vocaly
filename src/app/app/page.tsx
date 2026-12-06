@@ -27,7 +27,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     .from("calls")
     .select("id, created_at, started_at, status, duration_seconds, is_lead, has_appointment_request, caller_name, caller_number, request_type")
     .eq("business_id", business.id)
-    .eq("channel", "phone")
+    .in("channel", ["phone", "web"])
     .gte("created_at", since.toISOString())
     .order("created_at", { ascending: false })
     .limit(5000);
