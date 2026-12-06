@@ -16,9 +16,12 @@ export function el() {
 
 export type KbDoc = { id: string; name: string; type: "text" | "url" | "file" };
 
-// Modèle de langage et de voix : flash v2.5 est multilingue (français) et rapide au téléphone.
+// Modèle de langage et de voix. Voix : eleven_v4_turbo (multilingue, temps réel) à la place de flash v2.5, qui hachait
+// et mâchait les mots en français (retour de Thierry le 06/12/2026, voix Émilie). turbo v2.5 n'est pas accepté hors anglais.
 const LLM = "gemini-2.5-flash" as ElevenLabs.Llm;
-const TTS_MODEL = "eleven_flash_v2_5" as ElevenLabs.TtsConversationalModel;
+const TTS_MODEL = "eleven_v4_turbo" as ElevenLabs.TtsConversationalModel;
+// Diction : voix un peu plus stable que le défaut (0,5), vitesse normale.
+const TTS_TUNING = { stability: 0.6, similarityBoost: 0.75, speed: 1 } as const;
 
 export function buildConversationConfig(business: Business, agent: Agent, faq: FaqItem[], docs: KbDoc[]): ElevenLabs.ConversationalConfig {
   const transfers = agent.transfer_rules
@@ -47,7 +50,7 @@ export function buildConversationConfig(business: Business, agent: Agent, faq: F
         builtInTools: tools as ElevenLabs.BuiltInToolsInput,
       } as ElevenLabs.PromptAgentApiModelOutput,
     },
-    tts: { voiceId: agent.voice_id, modelId: TTS_MODEL } as ElevenLabs.TtsConversationalConfigOutput,
+    tts: { voiceId: agent.voice_id, modelId: TTS_MODEL, ...TTS_TUNING } as ElevenLabs.TtsConversationalConfigOutput,
     conversation: { maxDurationSeconds: agent.max_call_seconds } as ElevenLabs.ConversationConfigOutput,
   };
 }
