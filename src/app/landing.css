@@ -531,3 +531,7 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp .logo-set img.logo-badge { height: 72px; }
 @keyframes logo-scroll { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .lp .logo-track { animation: none; } }
+
+/* Villes du Congo sous les logos (08/12/2026) */
+.lp .city-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 0; margin: 20px auto 0; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.lp .city-row span + span::before { content: "·"; margin: 0 12px; opacity: .6; }

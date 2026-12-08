@@ -23,7 +23,7 @@ import "./landing.css";
 export const metadata: Metadata = {
   title: "Vocaly — votre agent téléphonique IA",
   description:
-    "Un agent téléphonique IA qui décroche à votre place, 24 h/24, en français. Il répond avec vos prix et vos horaires, note les demandes de rendez-vous et vous envoie le résumé de chaque appel.",
+    "Un agent téléphonique IA qui décroche à votre place, 24 h/24, en français, pour les entreprises du Congo. Il répond avec vos prix et vos horaires, note les demandes de rendez-vous et vous envoie le résumé de chaque appel.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Vocaly — plus aucun appel client perdu",
@@ -81,7 +81,7 @@ export default async function Home() {
     <div className="wrap hero-copy">
       <span className="badge"><span className="dot"></span>{closed || left === 0 ? "Offre Fondateur terminée" : <>Offre Fondateur jusqu’au {EARLY_BIRD.untilLabel.replace(" à minuit", "")} · <span className="seats-left">{seatsText}</span></>}</span>
       <h1>Votre téléphone sonne. <span className="soft">Quelqu’un décroche, toujours.</span></h1>
-      <p className="lead">Vocaly vous donne un agent téléphonique IA qui décroche à votre place, 24 h/24, en français. Il répond avec vos prix et vos horaires, note les demandes de rendez-vous et vous envoie le résumé de chaque appel.</p>
+      <p className="lead"><b>Mbote !</b> Vocaly vous donne un agent téléphonique IA qui décroche à votre place, 24 h/24, en français, pour les entreprises du Congo. Il répond avec vos prix et vos horaires, note les demandes de rendez-vous et vous envoie le résumé de chaque appel.</p>
       <HeroStart />
       <p className="hero-note"><span>Prêt en 5 minutes</span><span>Essai gratuit avant de payer</span><span>Satisfait ou remboursé 14 jours</span></p>
     </div>
@@ -134,6 +134,7 @@ export default async function Home() {
         ))}
       </div>
     </div>
+    <p className="city-row" aria-label="Villes"><span>Brazzaville</span><span>Pointe-Noire</span><span>Dolisie</span><span>Nkayi</span><span>Ouesso</span><span>Owando</span></p>
   </section>
 
   {/* PROBLÈME */}
@@ -147,7 +148,7 @@ export default async function Home() {
         <div className="pain-item">
           <span className="time">10:15</span>
           <h3>Vous êtes occupé</h3>
-          <p>En rendez-vous, en caisse, au volant. Le téléphone sonne, vous ne pouvez pas décrocher.</p>
+          <p>En rendez-vous, en caisse, au volant dans les embouteillages. Le téléphone sonne, vous ne pouvez pas décrocher.</p>
         </div>
         <div className="pain-item">
           <span className="time">21:07</span>
@@ -184,10 +185,10 @@ export default async function Home() {
       </div>
       <StepsStory />
       <div className="trades-inline" data-reveal>
-        <span className="eyebrow">Pour toutes les entreprises dont le téléphone sonne</span>
+        <span className="eyebrow">Pour toutes les entreprises dont le téléphone sonne, de Brazzaville à Pointe-Noire</span>
         <div className="trades">
           <span className="trade">Cliniques et cabinets</span><span className="trade">Écoles privées</span><span className="trade">Hôtels et résidences</span>
-          <span className="trade">Commerces et boutiques</span><span className="trade">Agences immobilières</span><span className="trade">Restaurants</span><span className="trade">Artisans et services</span>
+          <span className="trade">Commerces et boutiques</span><span className="trade">Agences immobilières</span><span className="trade">Restaurants et maquis</span><span className="trade">Salons de coiffure et instituts</span><span className="trade">Pharmacies</span><span className="trade">Artisans et services</span>
         </div>
       </div>
     </div>
