@@ -7,5 +7,7 @@ export function authErrorMessage(message?: string) {
   if (m.includes("password") && m.includes("at least")) return "Le mot de passe doit contenir au moins 8 caractères.";
   if (m.includes("rate limit") || m.includes("too many")) return "Trop de tentatives. Réessayez dans quelques minutes.";
   if (m.includes("same password")) return "Choisissez un mot de passe différent de l'ancien.";
+  if (m.includes("sending") && m.includes("email")) return "L'e-mail de confirmation n'a pas pu être envoyé. Réessayez dans un instant.";
+  console.error("[auth]", message);
   return "Une erreur est survenue. Réessayez dans un instant.";
 }
