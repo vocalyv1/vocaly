@@ -17,7 +17,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
         <li className="rounded-full bg-perle px-3 py-1 text-gris">3. Le test</li>
       </ol>
       <h1 className="text-2xl font-bold text-noir">Créez votre compte</h1>
-      <p className="mt-1 mb-6 text-gris">Ensuite, une dizaine de questions rapides et votre agent est prêt à tester.</p>
+      <p className="mt-1 mb-6 text-gris">Ensuite, 6 questions rapides et votre agent est prêt à tester.</p>
       <AuthForm
         action={signUp}
         hidden={{ next }}

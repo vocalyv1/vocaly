@@ -158,9 +158,7 @@ function AgentPreview({ answers }: { answers: Answers }) {
     ["Activité", str("sector") === "autre" ? str("sectorOther") : str("sector") ? SECTORS.find((s) => s.value === str("sector"))?.label ?? "" : ""],
     ["Ville", str("city") ? CITIES.find((c) => c.value === str("city"))?.label ?? str("city") : ""],
     ["Motifs d'appel", reasons.map((r) => label("callReasons", r).split(" (")[0]).join(", ")],
-    ["Rôle principal", str("goal") ? label("goal", str("goal")) : ""],
     ["Transfert", str("transfer") ? label("transfer", str("transfer")) : ""],
-    ["Ton", str("tone") ? label("tone", str("tone")).split(" (")[0] : ""],
     ["Horaires", str("hours").length >= 3 ? str("hours") : ""],
   ];
   const known = rows.filter(([, v]) => v).length;

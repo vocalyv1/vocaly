@@ -32,17 +32,7 @@ export const CITIES: Option[] = [
 export const QUESTIONS: Question[] = [
   { id: "businessName", kind: "text", title: "Comment s'appelle votre entreprise ?", placeholder: "Ex. Clinique Les Palmiers" },
   { id: "sector", kind: "single", title: "Quelle est votre activité ?", options: SECTORS },
-  { id: "activity", kind: "text", title: "Décrivez votre activité en une phrase", placeholder: "Ex. Clinique privée avec 6 spécialistes à Brazzaville" },
   { id: "city", kind: "single", title: "Dans quelle ville êtes-vous ?", options: CITIES },
-  {
-    id: "callsPerDay", kind: "single", title: "Combien d'appels recevez-vous par jour ?",
-    options: [
-      { value: "lt10", label: "Moins de 10" },
-      { value: "10-30", label: "10 à 30" },
-      { value: "30-100", label: "30 à 100" },
-      { value: "gt100", label: "Plus de 100" },
-    ],
-  },
   {
     id: "callReasons", kind: "multi", title: "Pourquoi vos clients appellent-ils ?", help: "Plusieurs choix possibles",
     options: [
@@ -58,25 +48,6 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
-    id: "missedWhen", kind: "multi", title: "Quand ratez-vous le plus d'appels ?",
-    options: [
-      { value: "busy", label: "Quand on est occupés avec un client" },
-      { value: "night", label: "Le soir et la nuit" },
-      { value: "weekend", label: "Le week-end" },
-      { value: "rush", label: "Aux heures de pointe" },
-      { value: "none", label: "On en rate rarement" },
-    ],
-  },
-  {
-    id: "goal", kind: "single", title: "Quel est le rôle principal de votre agent ?",
-    options: [
-      { value: "answer", label: "Répondre aux questions" },
-      { value: "book", label: "Prendre des rendez-vous" },
-      { value: "route", label: "Orienter vers la bonne personne" },
-      { value: "qualify", label: "Qualifier les prospects pour les relancer" },
-    ],
-  },
-  {
     id: "transfer", kind: "single", title: "Quand l'agent doit-il transférer l'appel à un humain ?",
     options: [
       { value: "urgent", label: "Seulement en cas d'urgence" },
@@ -86,32 +57,42 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
-    id: "tone", kind: "single", title: "Quel ton doit avoir votre agent ?",
-    options: [
-      { value: "formal", label: "Formel (vouvoiement, très poli)" },
-      { value: "warm", label: "Chaleureux et souriant" },
-      { value: "direct", label: "Direct et efficace" },
-    ],
-  },
-  {
     id: "hours", kind: "text", title: "Quels sont vos horaires d'ouverture ?",
     placeholder: "Ex. Lundi-vendredi 8h-18h, samedi 9h-13h",
   },
 ];
+
+// 10/12/2026 (Thierry) : questionnaire réduit à 6 questions. Ne sont plus posés : description de l'activité,
+// appels par jour, moments où l'on rate des appels, rôle de l'agent (déduit des motifs d'appel) et ton (chaleureux
+// par défaut, modifiable dans Mon agent). Ces champs restent acceptés pour les anciens brouillons.
+const GOALS = ["answer", "book", "route", "qualify"] as const;
+function goalFromReasons(r: string[]): (typeof GOALS)[number] {
+  if (r.includes("rdv") || r.includes("reservation")) return "book";
+  if (r.includes("devis") || r.includes("commande")) return "qualify";
+  if (r.includes("personne")) return "route";
+  return "answer";
+}
 
 export const QuizAnswersSchema = z.object({
   businessName: z.string().min(2),
   sector: z.string(),
   // Activité écrite par l'utilisateur quand il choisit « Autre ».
   sectorOther: z.string().trim().max(80).optional(),
-  activity: z.string().min(3),
+  activity: z.string().trim().optional(),
   city: z.string().min(2),
-  callsPerDay: z.string(),
+  callsPerDay: z.string().optional(),
   callReasons: z.array(z.string()).min(1),
-  missedWhen: z.array(z.string()),
-  goal: z.enum(["answer", "book", "route", "qualify"]),
+  missedWhen: z.array(z.string()).default([]),
+  goal: z.enum(GOALS).optional(),
   transfer: z.enum(["urgent", "asked", "unknown", "never"]),
-  tone: z.enum(["formal", "warm", "direct"]),
+  tone: z.enum(["formal", "warm", "direct"]).default("warm"),
   hours: z.string().min(3),
+}).transform((a) => {
+  const sectorLabel = a.sector === "autre" ? a.sectorOther || "Autre activité" : SECTORS.find((o) => o.value === a.sector)?.label ?? a.sector;
+  return {
+    ...a,
+    activity: a.activity && a.activity.length >= 3 ? a.activity : `${sectorLabel} à ${a.city}`,
+    goal: a.goal ?? goalFromReasons(a.callReasons),
+  };
 });
 export type QuizAnswers = z.infer<typeof QuizAnswersSchema>;
