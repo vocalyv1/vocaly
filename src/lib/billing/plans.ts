@@ -57,8 +57,8 @@ export const ADDON = { minutes: 100, amount: 39_000 };
 export const EXIT_OFFER = { discount: 0.1, hours: 48 };
 
 // Avant-première : −20 % pendant la première année pour les premières entreprises (Essentiel et Pro seulement).
-// Date limite décidée par Thierry le 29/11/2026 : le 9 décembre 2026 à minuit, heure de Brazzaville.
-export const EARLY_BIRD = { discount: 0.2, slots: 10, until: "2026-12-09T23:59:59+01:00", untilLabel: "9 décembre à minuit" };
+// Date limite : 9/12/2026 (décision du 29/11), prolongée le 10/12/2026 à la demande de Thierry (« remet l'offre fondateur »).
+export const EARLY_BIRD = { discount: 0.2, slots: 10, until: "2026-12-31T23:59:59+01:00", untilLabel: "31 décembre à minuit" };
 export function earlyBirdClosed(now = new Date()) {
   return now.getTime() > new Date(EARLY_BIRD.until).getTime();
 }

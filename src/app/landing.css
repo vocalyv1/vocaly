@@ -541,11 +541,10 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp .pay-logos img { height: 40px; width: auto; display: block; }
 
 /* Titre de l'accueil qui s'écrit et s'efface (10/12/2026) */
-.lp .rotator { display: grid; color: var(--muted); }
+.lp .rotator { display: grid; color: var(--done); }
 .lp .rotator > .rot-ghost, .lp .rotator > .rot-live { grid-area: 1 / 1; }
 .lp .rot-ghost { visibility: hidden; }
-.lp .rot-text { background: linear-gradient(transparent 22%, var(--line) 22%, var(--line) 94%, transparent 94%); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 .04em; }
-.lp .rot-text:empty { padding: 0; }
+.lp .rot-text { background: linear-gradient(100deg, var(--fg) 0%, #0F6B33 35%, var(--done) 70%, #22C55E 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .lp .rot-caret { display: inline-block; width: .05em; height: .78em; margin-left: .04em; vertical-align: -.08em; background: currentColor; animation: rot-blink 1s steps(1) infinite; }
 @keyframes rot-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lp .rot-caret { display: none; } }
