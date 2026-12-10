@@ -6,6 +6,7 @@ import { AgentForm } from "./AgentForm";
 import { PublishBar } from "./PublishBar";
 import { TestWidget } from "./TestWidget";
 import { ActivatePanel } from "./ActivatePanel";
+import type { PaywallInfo } from "./PaywallOverlay";
 import { WebWidgetPanel } from "./WebWidgetPanel";
 import { CustomVoicePanel } from "./CustomVoicePanel";
 import { customVoiceEligible } from "@/lib/billing/features";
@@ -53,11 +54,17 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
   const sub = (subRow ?? null) as Subscription | null;
   const active = isActive(sub);
   let paywall: React.ReactNode = null;
+  let paywallInfo: PaywallInfo | null = null;
   if (!active) {
     const [{ count }, early] = await Promise.all([
       supabase.from("calls").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_test", true),
       earlyBirdFor(sub),
     ]);
+    paywallInfo = {
+      agentName: agent.name,
+      fromPrice: formatFcfa(Math.round(planPrice("essentiel", "yearly", early.eligible) / 12)),
+      early: early.eligible ? { left: early.left, discount: EARLY_BIRD.discount, until: EARLY_BIRD.untilLabel.replace(" à minuit", "") } : null,
+    };
     paywall = (
       <ActivatePanel agentName={agent.name} testCalls={count ?? 0} missedWhen={missedWhenText((business as { quiz_answers?: { missedWhen?: string[] } }).quiz_answers?.missedWhen)}
         fromPrice={formatFcfa(Math.round(planPrice("essentiel", "yearly", early.eligible) / 12))}
@@ -92,7 +99,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
         <Card className="mb-6 scroll-mt-24 border-2 border-noir">
           <h2 id="tester" className="text-2xl font-semibold">{bienvenue ? `${agent.name} est prêt : parlez-lui maintenant` : `Parlez à ${agent.name}`}</h2>
           <p className="mb-4 mt-1 text-sm text-gris">Jouez le rôle d&apos;un client : demandez vos horaires, vos prix, un rendez-vous. Vous pourrez corriger ses réglages juste en dessous.</p>
-          <TestWidget agentId={agent.provider_test_agent_id} autoPrepare testsLeft={testsLeft} />
+          <TestWidget agentId={agent.provider_test_agent_id} autoPrepare testsLeft={testsLeft} paywall={paywallInfo} maxSeconds={TEST_LIMITS.seconds} />
         </Card>
       )}
       <div className={`mb-6 grid gap-4 ${focusTest ? "" : "md:grid-cols-2"}`}>
@@ -113,7 +120,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
         {!focusTest && (
           <Card className="scroll-mt-24">
             <h2 id="tester" className="mb-1 text-lg font-medium">Tester le brouillon</h2>
-            <TestWidget agentId={agent.provider_test_agent_id} testsLeft={testsLeft} />
+            <TestWidget agentId={agent.provider_test_agent_id} testsLeft={testsLeft} paywall={paywallInfo} maxSeconds={TEST_LIMITS.seconds} />
           </Card>
         )}
       </div>

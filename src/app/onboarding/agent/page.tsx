@@ -32,7 +32,12 @@ export default function AgentReviewPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold text-noir">Votre agent est prêt</h1>
+      <ol className="mb-5 flex gap-2 text-xs font-medium">
+        <li className="rounded-full bg-traite/10 px-3 py-1 text-traite">1. Votre agent ✓</li>
+        <li className="rounded-full bg-traite/10 px-3 py-1 text-traite">2. Votre compte ✓</li>
+        <li className="rounded-full bg-brand px-3 py-1 text-sur-brand">3. Personnaliser et tester</li>
+      </ol>
+      <h1 className="text-2xl font-semibold text-noir">Personnalisez {draft.name}</h1>
       <p className="mt-1 text-gris">Relisez, corrigez si besoin et donnez-lui vos informations : documents, site web ou texte.</p>
 
       <section className="mt-8 grid gap-6">
@@ -92,7 +97,7 @@ export default function AgentReviewPage() {
           }}
           className="rounded-xl bg-brand px-6 py-3 font-medium text-sur-brand disabled:opacity-50"
         >
-          {saving ? "Enregistrement…" : "Enregistrer mon agent"}
+          {saving ? "Enregistrement…" : `Enregistrer et écouter ${draft.name}`}
         </button>
       </div>
     </main>

@@ -3,10 +3,12 @@
 import { createElement, useEffect, useRef, useState, useTransition } from "react";
 import { Button, Notice } from "@/components/app/ui";
 import { prepareTestAgent, startTestSession } from "./actions";
+import { PaywallOverlay, type PaywallInfo } from "./PaywallOverlay";
 
 // Test dans le navigateur : on parle à l'agent de test, qui reflète le brouillon (pas l'agent en ligne).
 // Chaque essai demande au serveur une session signée : l'agent de test refuse toute connexion directe.
-export function TestWidget({ agentId, autoPrepare = false, testsLeft = null }: { agentId: string | null; autoPrepare?: boolean; testsLeft?: number | null }) {
+export function TestWidget({ agentId, autoPrepare = false, testsLeft = null, paywall = null, maxSeconds = 120 }: { agentId: string | null; autoPrepare?: boolean; testsLeft?: number | null; paywall?: PaywallInfo | null; maxSeconds?: number }) {
+  const [showPaywall, setShowPaywall] = useState(false);
   const [ready, setReady] = useState(false);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [left, setLeft] = useState<number | null>(testsLeft);
@@ -32,6 +34,13 @@ export function TestWidget({ agentId, autoPrepare = false, testsLeft = null }: {
     s.onerror = () => setError("Le module de test vocal n'a pas pu être chargé.");
     document.body.appendChild(s);
   }, [agentId]);
+
+  // Sans abonnement : le paywall s'ouvre à la fin de l'essai (bouton « J'ai terminé » ou durée maximale atteinte).
+  useEffect(() => {
+    if (!signedUrl || !paywall) return;
+    const t = setTimeout(() => setShowPaywall(true), (maxSeconds + 5) * 1000);
+    return () => clearTimeout(t);
+  }, [signedUrl, paywall, maxSeconds]);
 
   if (!agentId) {
     return (
@@ -67,9 +76,14 @@ export function TestWidget({ agentId, autoPrepare = false, testsLeft = null }: {
       {ready && signedUrl && (
         <div className="space-y-3">
           {createElement("elevenlabs-convai", { key: signedUrl, "signed-url": signedUrl, variant: "expanded" })}
-          {left !== 0 && <Button variant="ghost" disabled={pending} onClick={begin}>Nouvel essai</Button>}
+          <div className="flex flex-wrap gap-2">
+            {paywall && <Button onClick={() => setShowPaywall(true)}>J&apos;ai terminé l&apos;essai</Button>}
+            {left !== 0 && <Button variant="ghost" disabled={pending} onClick={begin}>Nouvel essai</Button>}
+          </div>
         </div>
       )}
+      {paywall && left === 0 && !showPaywall && <div className="mt-3"><Button onClick={() => setShowPaywall(true)}>Activer {paywall.agentName}</Button></div>}
+      {paywall && showPaywall && <PaywallOverlay info={paywall} testsLeft={left} onClose={() => setShowPaywall(false)} />}
     </div>
   );
 }

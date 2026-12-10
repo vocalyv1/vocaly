@@ -27,12 +27,12 @@ export async function middleware(request: NextRequest) {
     url.searchParams.set("next", path);
     return NextResponse.redirect(url);
   }
-  // Le compte est créé avant le quiz : le visiteur s'inscrit, puis répond aux questions.
-  if (!data.user && path.startsWith("/onboarding")) {
+  // 10/12/2026 : Onboarding 1 (les questions) sans compte, puis inscription, puis Onboarding 2 (voix, connaissances, test).
+  if (!data.user && path.startsWith("/onboarding/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/inscription";
     url.search = "";
-    url.searchParams.set("next", path === "/onboarding/enregistrer" ? path : "/onboarding");
+    url.searchParams.set("next", path === "/onboarding/enregistrer" ? path : "/onboarding/agent");
     return NextResponse.redirect(url);
   }
   return response;

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { trackServer } from "@/lib/funnel/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { safeNext, siteUrl } from "@/lib/site";
 import { authErrorMessage } from "@/lib/auth/messages";
@@ -23,6 +24,22 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   if (password.length < 8) return { error: "Le mot de passe doit contenir au moins 8 caractères." };
 
   const supabase = await createClient();
+  // 10/12/2026 (Thierry) : pas de code ni de lien de confirmation. Le compte est créé déjà confirmé
+  // (clé service, côté serveur uniquement), puis la session est ouverte tout de suite.
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const { data: created, error: createErr } = await createAdminClient().auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { full_name: fullName },
+    });
+    if (createErr) {
+      const m = createErr.message.toLowerCase();
+      if (m.includes("already") || m.includes("exists") || m.includes("registered")) return { error: "Un compte existe déjà avec cet e-mail. Connectez-vous." };
+      return { error: authErrorMessage(createErr.message) };
+    }
+    const { error: signErr } = await supabase.auth.signInWithPassword({ email, password });
+    if (signErr) return { error: authErrorMessage(signErr.message) };
+    if (created.user) await trackServer("signup_done", { userId: created.user.id });
+    redirect(next);
+  }
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
