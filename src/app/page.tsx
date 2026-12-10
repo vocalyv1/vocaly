@@ -10,6 +10,7 @@ import { LandingTracker } from "@/components/LandingTracker";
 import { LandingSounds } from "@/components/LandingSounds";
 import { LossCalculator } from "@/components/LossCalculator";
 import { PricingTable } from "@/components/PricingTable";
+import { HeroRotator } from "@/components/HeroRotator";
 import { COMPARE_ROWS, pricingPlans } from "@/lib/billing/pricing";
 import { StepsStory } from "@/components/StepsStory";
 import { Reveal } from "@/components/Reveal";
@@ -80,7 +81,7 @@ export default async function Home() {
   <section className="hero">
     <div className="wrap hero-copy">
       <span className="badge"><span className="dot"></span>{closed || left === 0 ? "Offre Fondateur terminée" : <>Offre Fondateur jusqu’au {EARLY_BIRD.untilLabel.replace(" à minuit", "")} · <span className="seats-left">{seatsText}</span></>}</span>
-      <h1>Votre téléphone sonne. <span className="soft">Quelqu’un décroche, toujours.</span></h1>
+      <h1>Votre téléphone sonne. <HeroRotator /></h1>
       <p className="lead"><b>Mbote !</b> Vocaly vous donne un agent téléphonique IA qui décroche à votre place, 24 h/24, en français, pour les entreprises du Congo. Il répond avec vos prix et vos horaires, note les demandes de rendez-vous et vous envoie le résumé de chaque appel.</p>
       <HeroStart />
       <p className="hero-note"><span>Prêt en 5 minutes</span><span>Essai gratuit avant de payer</span><span>Satisfait ou remboursé 14 jours</span></p>
