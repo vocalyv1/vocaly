@@ -1,6 +1,6 @@
 import "server-only";
 import { createAdminClient, logError } from "@/lib/supabase/admin";
-import { anthropicConfigured, generateReport } from "./report";
+import { generateReport, reportConfigured } from "./report";
 import { emailConfigured, sendCallEmail } from "./email";
 import { readSettings } from "@/lib/settings";
 
@@ -35,8 +35,8 @@ export async function processCall(callId: string, siteUrl: string) {
     await db.from("calls").update({ report_status: "error", report_error: "Aucune parole enregistrée", status: "unresolved" }).eq("id", call.id);
     return;
   }
-  if (!anthropicConfigured()) {
-    await db.from("calls").update({ report_status: "error", report_error: "Analyse indisponible (clé Anthropic manquante)", status: "unresolved" }).eq("id", call.id);
+  if (!reportConfigured()) {
+    await db.from("calls").update({ report_status: "error", report_error: "Analyse indisponible (clé OpenAI manquante dans Vercel)", status: "unresolved" }).eq("id", call.id);
     return;
   }
 

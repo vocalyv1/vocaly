@@ -44,25 +44,55 @@ export const ReportSchema = z.object({
 export type CallReport = z.infer<typeof ReportSchema>;
 
 export const anthropicConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY);
+// 14/12/2026 (Thierry) : les rapports passent par OpenAI quand OPENAI_API_KEY est présente dans Vercel ; sinon Claude.
+export const openaiConfigured = () => Boolean(process.env.OPENAI_API_KEY);
+export const reportConfigured = () => openaiConfigured() || anthropicConfigured();
 
-export async function generateReport(input: { businessName: string; agentName: string; transcript: string; durationSec: number | null; callDate?: string }) {
+type ReportInput = { businessName: string; agentName: string; transcript: string; durationSec: number | null; callDate?: string };
+
+const SYSTEM =
+  "Tu analyses la transcription d'un appel téléphonique reçu par un agent vocal pour une entreprise d'Afrique francophone. " +
+  "Tu produis un rapport factuel, en français, destiné au gérant. N'invente rien : si une information n'a pas été dite, écris exactement « Non communiqué ». " +
+  "Les numéros et noms doivent être recopiés tels qu'entendus. Un rendez-vous demandé n'est jamais considéré comme confirmé.";
+
+const userMessage = (input: ReportInput) =>
+  `Entreprise : ${input.businessName}\nAgent : ${input.agentName}\nDurée : ${input.durationSec ?? "inconnue"} s\n` +
+  `Date et heure de l'appel (heure locale) : ${input.callDate ?? "inconnue"}\n\n` +
+  `<transcription>\n${input.transcript}\n</transcription>`;
+
+export async function generateReport(input: ReportInput) {
+  return openaiConfigured() ? generateReportOpenAI(input) : generateReportClaude(input);
+}
+
+// OpenAI (Chat Completions + sortie JSON stricte). Modèle réglable par OPENAI_MODEL. La clé reste côté serveur.
+async function generateReportOpenAI(input: ReportInput) {
+  const { $schema: _ignored, ...schema } = z.toJSONSchema(ReportSchema, { target: "draft-7" }) as Record<string, unknown>;
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: process.env.OPENAI_MODEL || "gpt-5-mini",
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: userMessage(input) }],
+      response_format: { type: "json_schema", json_schema: { name: "rapport_appel", strict: true, schema } },
+    }),
+  });
+  const body = (await res.json().catch(() => null)) as
+    | { choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } }
+    | null;
+  if (!res.ok) throw new Error(`OpenAI ${res.status} : ${body?.error?.message ?? "réponse illisible"}`);
+  const choice = body?.choices?.[0];
+  if (!choice?.message?.content) throw new Error(`Rapport illisible (OpenAI, finish_reason=${choice?.finish_reason ?? "?"}${choice?.message?.refusal ? `, refus : ${choice.message.refusal}` : ""})`);
+  const report = ReportSchema.parse(JSON.parse(choice.message.content));
+  return { report, usage: { input_tokens: body?.usage?.prompt_tokens ?? 0, output_tokens: body?.usage?.completion_tokens ?? 0 } };
+}
+
+async function generateReportClaude(input: ReportInput) {
   const client = new Anthropic();
   const response = await client.messages.parse({
     model: "claude-opus-5-5",
     max_tokens: 6000,
-    system:
-      "Tu analyses la transcription d'un appel téléphonique reçu par un agent vocal pour une entreprise d'Afrique francophone. " +
-      "Tu produis un rapport factuel, en français, destiné au gérant. N'invente rien : si une information n'a pas été dite, écris exactement « Non communiqué ». " +
-      "Les numéros et noms doivent être recopiés tels qu'entendus. Un rendez-vous demandé n'est jamais considéré comme confirmé.",
-    messages: [
-      {
-        role: "user",
-        content:
-          `Entreprise : ${input.businessName}\nAgent : ${input.agentName}\nDurée : ${input.durationSec ?? "inconnue"} s\n` +
-          `Date et heure de l'appel (heure locale) : ${input.callDate ?? "inconnue"}\n\n` +
-          `<transcription>\n${input.transcript}\n</transcription>`,
-      },
-    ],
+    system: SYSTEM,
+    messages: [{ role: "user", content: userMessage(input) }],
     output_config: { format: zodOutputFormat(ReportSchema), effort: "low" },
   });
   if (!response.parsed_output) throw new Error(`Rapport illisible (stop_reason=${response.stop_reason})`);
