@@ -64,26 +64,70 @@ export async function generateReport(input: ReportInput) {
   return openaiConfigured() ? generateReportOpenAI(input) : generateReportClaude(input);
 }
 
-// OpenAI (Chat Completions + sortie JSON stricte). Modèle réglable par OPENAI_MODEL. La clé reste côté serveur.
+// Modèle OpenAI : OPENAI_MODEL si renseigné, sinon le plus récent modèle « mini » proposé par le compte
+// (liste lue chez OpenAI, gardée en mémoire 1 h). Évite de casser les rapports quand OpenAI retire un modèle.
+const NOT_CHAT = /audio|realtime|tts|transcribe|image|search|instruct|embedding|codex|moderation|dall-e|whisper|computer|preview|nano|oss/i;
+let modelCache: { ids: string[]; at: number } | null = null;
+
+function versionKey(id: string) {
+  const nums = (id.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+  return nums;
+}
+function newestFirst(a: string, b: string) {
+  const va = versionKey(a), vb = versionKey(b);
+  for (let i = 0; i < Math.max(va.length, vb.length); i++) {
+    const d = (vb[i] ?? 0) - (va[i] ?? 0);
+    if (d) return d;
+  }
+  return a.length - b.length;
+}
+
+async function candidateModels(): Promise<string[]> {
+  if (process.env.OPENAI_MODEL) return [process.env.OPENAI_MODEL];
+  if (modelCache && Date.now() - modelCache.at < 3600_000) return modelCache.ids;
+  const res = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` } });
+  const body = (await res.json().catch(() => null)) as { data?: { id: string }[]; error?: { message?: string } } | null;
+  if (!res.ok) throw new Error(`OpenAI ${res.status} (liste des modèles) : ${body?.error?.message ?? "réponse illisible"}`);
+  const chat = (body?.data ?? []).map((m) => m.id).filter((id) => /^(gpt-|o\d)/.test(id) && !NOT_CHAT.test(id) && !/-\d{4}-\d{2}-\d{2}$/.test(id));
+  const minis = chat.filter((id) => id.includes("mini")).sort(newestFirst);
+  const others = chat.filter((id) => !id.includes("mini") && id.startsWith("gpt-")).sort(newestFirst);
+  const ids = [...minis, ...others].slice(0, 6);
+  if (!ids.length) throw new Error("Aucun modèle OpenAI de discussion disponible sur ce compte.");
+  modelCache = { ids, at: Date.now() };
+  return ids;
+}
+
+// OpenAI (Chat Completions + sortie JSON stricte). La clé reste côté serveur.
 async function generateReportOpenAI(input: ReportInput) {
   const { $schema: _ignored, ...schema } = z.toJSONSchema(ReportSchema, { target: "draft-7" }) as Record<string, unknown>;
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-5-mini",
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: userMessage(input) }],
-      response_format: { type: "json_schema", json_schema: { name: "rapport_appel", strict: true, schema } },
-    }),
-  });
-  const body = (await res.json().catch(() => null)) as
-    | { choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } }
-    | null;
-  if (!res.ok) throw new Error(`OpenAI ${res.status} : ${body?.error?.message ?? "réponse illisible"}`);
-  const choice = body?.choices?.[0];
-  if (!choice?.message?.content) throw new Error(`Rapport illisible (OpenAI, finish_reason=${choice?.finish_reason ?? "?"}${choice?.message?.refusal ? `, refus : ${choice.message.refusal}` : ""})`);
-  const report = ReportSchema.parse(JSON.parse(choice.message.content));
-  return { report, usage: { input_tokens: body?.usage?.prompt_tokens ?? 0, output_tokens: body?.usage?.completion_tokens ?? 0 } };
+  let lastError = "";
+  for (const model of await candidateModels()) {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: userMessage(input) }],
+        response_format: { type: "json_schema", json_schema: { name: "rapport_appel", strict: true, schema } },
+      }),
+    });
+    const body = (await res.json().catch(() => null)) as
+      | { choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { message?: string } }
+      | null;
+    // Modèle retiré, inconnu ou incompatible avec la sortie JSON : on essaie le suivant.
+    if (!res.ok && (res.status === 404 || res.status === 400) && !process.env.OPENAI_MODEL) {
+      lastError = `${model} : ${body?.error?.message ?? res.status}`;
+      modelCache = modelCache && { ...modelCache, ids: modelCache.ids.filter((m) => m !== model) };
+      continue;
+    }
+    if (!res.ok) throw new Error(`OpenAI ${res.status} (${model}) : ${body?.error?.message ?? "réponse illisible"}`);
+    const choice = body?.choices?.[0];
+    if (!choice?.message?.content) throw new Error(`Rapport illisible (${model}, finish_reason=${choice?.finish_reason ?? "?"}${choice?.message?.refusal ? `, refus : ${choice.message.refusal}` : ""})`);
+    const report = ReportSchema.parse(JSON.parse(choice.message.content));
+    console.info("[report] modèle OpenAI", model);
+    return { report, usage: { input_tokens: body?.usage?.prompt_tokens ?? 0, output_tokens: body?.usage?.completion_tokens ?? 0 } };
+  }
+  throw new Error(`Aucun modèle OpenAI n'a accepté la demande. Dernière erreur : ${lastError}`);
 }
 
 async function generateReportClaude(input: ReportInput) {
