@@ -14,8 +14,9 @@ export const VOICES: Voice[] = [
     previewUrl: "https://storage.googleapis.com/eleven-public-prod/database/user/user_7701keew668mfwdvj6a4k5zm6kpx/voices/fBpCO0Kf0krKLYGOu65w/84b691e5-0664-4dd2-94dc-6f5c1ac3c675.mp3" },
   { id: "DOqLhiOMs8JmafdomNTP", photo: "/agents/cecile.webp", label: "Cécile", gender: "f", style: "Calme, accueillante",
     previewUrl: "https://storage.googleapis.com/eleven-public-prod/database/workspace/ed9b05e6324c457685490352e9a1ec90/voices/DOqLhiOMs8JmafdomNTP/Ey7ULsn4fcpWmO9dq3Xc.mp3" },
-  { id: "4SFJvuIUvxaPLgk8FoK3", photo: "/agents/alimata.webp", label: "Alimata", gender: "f", style: "Posée, accent d'Afrique",
-    previewUrl: "https://storage.googleapis.com/eleven-public-prod/database/user/E5fKrZdA5ja6ZEWze6iPudEpXeY2/voices/4SFJvuIUvxaPLgk8FoK3/bt601yNgNwakf2tyYiyi.mp3" },
+  // 19/12/2026 (Thierry) : Sandra remplace Alimata (voix « Sandra Madie - Calm Warm Narrator », accent d'Afrique).
+  { id: "2mKBTbY0l488i1XZBHuM", photo: "/agents/alimata.webp", label: "Sandra", gender: "f", style: "Calme, chaleureuse, accent d'Afrique",
+    previewUrl: "https://storage.googleapis.com/eleven-public-prod/database/workspace/46e764a241ce49f09de92faa5459ea4a/voices/2mKBTbY0l488i1XZBHuM/ef1d8807-87a7-4a42-8334-c35fc776a771.mp3" },
 ];
 
 // Voix par défaut (choix de Thierry) : Tony.
